@@ -1,0 +1,356 @@
+<!-- 12장: Week05 후반(11/9 결석 주). FashionMNIST, batch 수, random_split, logits와 CrossEntropyLoss, accuracy, 가중 평균 loss, train_one_epoch·evaluate를 문답으로 설명해요 -->
+<h2>Week05 후반 — 분류 학습과 검증 (11/9 결석 주)</h2>
+<p class="lead">11/9 수업에서 교수님이 한 일은 "크게 두 가지", Cross Entropy와 validation 분리였어요. 녹음은 없지만 11/16 수업 앞 45분에 처음부터 다시 설명해서 놓친 내용은 메울 수 있어요. 이 장은 그 내용을 FashionMNIST 데이터, batch 수 계산, 분류 loss, 학습 함수와 평가 함수 순서로 질문 14개에 담았어요. 코드 문법이 막히면 11장을 보세요.</p>
+
+<div class="box eg"><span class="t">비유 — 모의고사와 본고사</span>
+<p>train 데이터는 문제집(풀면서 고치는 것), validation은 모의고사(실력 확인만, 답 보고 고치지 않음), test는 수능(맨 마지막에 딱 한 번)이에요. 이번 장은 문제집을 푸는 법과 모의고사로 실력을 재는 법이에요.</p>
+</div>
+
+<h3>Q1. 11/9에 결석했는데, 그날 뭘 배웠어요?</h3>
+<p><b>답.</b> 교수님 말로는 "크게 두 가지", Cross Entropy(분류용 loss)와 validation 데이터를 나눠서 학습·평가하는 것이에요(11/16 03:50).</p>
+<p>그날 녹음은 없어요. 대신 교수님이 11/16에 "크로스 엔트로피를 좀 어려워 하시더라고요"라며 처음부터 다시 설명했어요(11/16 04:16). 그래서 결석했어도 11/16 설명이 오히려 더 자세해요.</p>
+<p>11/9 자료에는 FashionMNIST와 ToTensor, 분류 모델과 CrossEntropyLoss, random_split, 학습·검증 반복문, <code>train_one_epoch</code>·<code>evaluate</code>, XOR 종합 실습이 있었어요. 수업에서 실제로 어디까지 나갔는지는 녹음이 없어 몰라요. 11/16에 실습 두 개를 처음부터 같이 풀었으니 빠진 건 없어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>지난 회 드라마를 못 봤는데, 다음 회 시작 45분이 "지난 이야기" 다시 보기였던 셈이에요. 그 다시 보기가 원래 방송보다 더 친절했어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>그날 내용 중 시험에 가장 가까운 다섯 가지예요. ① CrossEntropyLoss에 logits (B,C)와 정답 (B,) int64, softmax 안 넣기 ② <code>argmax(dim=1)</code>과 맞힌 수 ③ evaluate에는 zero_grad·backward·step이 없고 eval + no_grad가 있음 ④ <code>loss.item() * n</code> 누적 ÷ 전체 sample 수 ⑤ random_split 길이 합, train만 shuffle=True.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 교수님이 요약한 11/9 수업의 두 가지는?</summary>
+<p>Cross Entropy와 validation 데이터셋을 나눠서 하는 것이에요.</p></details>
+
+<h3>Q2. FashionMNIST는 어떤 데이터고, <code>ToTensor()</code>를 거치면 모양이 어떻게 돼요? <span class="st">★★</span></h3>
+<p><b>답.</b> 28×28 흑백 옷 사진이고 클래스는 10개예요. train 60,000장, test 10,000장이에요. <code>ToTensor()</code>를 거치면 사진 한 장이 (1, 28, 28) float32, 값 0~1인 텐서가 돼요.</p>
+<p>클래스 10개는 티셔츠/상의, 바지, 풀오버, 원피스, 코트, 샌들, 셔츠, 운동화, 가방, 앵클부츠예요. 정답(label)은 이름이 아니라 0~9 번호로 들어 있어요.</p>
+<p><code>transforms.ToTensor()</code>는 그림 파일 모양(세로, 가로, 채널)·0~255 정수를 텐서 모양 <b>(채널, 세로, 가로)</b>·0~1 실수로 바꿔요. 흑백이라 채널이 1이에요. 컬러 32×32 사진이면 (3, 32, 32)가 돼요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>사진관에서 인화한 사진을 "디지털 스캔"하는 과정이에요. 밝기 0~255를 0~1 눈금으로 바꾸고, 색 판(채널)을 맨 앞에 두는 서류 양식으로 정리해요.</p>
+</div>
+<div class="code">dataset = datasets.FashionMNIST(root="./FMNIST", train=True, download=True,
+                                transform=transforms.ToTensor())
+image, label = dataset[0]
+print(len(dataset))
+print(image.shape, image.dtype, image.min().item(), image.max().item())
+print(label, type(label))</div>
+<div class="code">60000
+torch.Size([1, 28, 28]) torch.float32 0.0 1.0
+9 &lt;class 'int'&gt;</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>train=True</code></td><td>학습용 60,000장. <code>train=False</code>면 test 10,000장</td></tr>
+  <tr><td><code>transform=transforms.ToTensor()</code></td><td>꺼낼 때마다 사진을 텐서로 바꿔요</td></tr>
+  <tr><td><code>image, label = dataset[0]</code></td><td>0번 sample 하나를 (사진, 정답) 두 개로 받아요</td></tr>
+  <tr><td><code>image.shape</code></td><td>(1, 28, 28). 1은 채널(흑백)이에요. batch가 아니에요</td></tr>
+  <tr><td><code>label</code></td><td>9(앵클부츠). 한 장일 때는 파이썬 정수예요</td></tr>
+</table>
+<p>실행 결과는 Week05 노트북 폴더의 데이터로 torch 2.14에서 다시 돌려 확인했어요(셀 26 출력과 같은 값). 받자마자 이미 Dataset이라 TensorDataset으로 묶을 필요가 없어요.</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>sample 한 장 (1, 28, 28), batch는 앞에 B가 붙어 (64, 1, 28, 28), 정답 batch는 (64,) int64. "(1, 28, 28)의 1은 batch 크기다"는 틀린 보기예요. 1은 채널이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — ToTensor를 거친 값의 범위와 dtype은?</summary>
+<p>0~1, float32예요.</p></details>
+
+<h3>Q3. Dataset과 DataLoader를 다시 짧게 정리하면요? <span class="st">★★</span></h3>
+<p><b>답.</b> Dataset은 sample을 번호로 하나씩 꺼내 주는 모음이고, DataLoader는 그걸 batch_size개씩 묶어 주는 도구예요. <code>dataset[0]</code>은 sample 1개, <code>next(iter(loader))</code>는 batch 1개예요.</p>
+<p>Dataset은 <code>__len__</code>(몇 개인지)과 <code>__getitem__</code>(i번째 주기) 두 가지만 알면 돼요. <code>dataset[3]</code>을 쓰면 <code>__getitem__(3)</code>이 불려요(중간 5번).</p>
+<p>DataLoader의 옵션은 셋이에요. <code>batch_size</code>(몇 개씩), <code>shuffle</code>(epoch마다 sample 순서를 섞은 뒤 묶기), <code>drop_last</code>(모자란 마지막 batch 버리기, 기본 False)예요. 이 부분은 중간고사 범위였어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>Dataset은 번호가 붙은 사진 서랍장, DataLoader는 서랍에서 64장씩 꺼내 봉투에 담아 주는 조수예요. shuffle=True면 조수가 매 epoch 서랍 순서를 섞은 뒤 담아요.</p>
+</div>
+<div class="code">train_loader = DataLoader(dataset, batch_size=64, shuffle=True)
+images, labels = next(iter(train_loader))
+print(tuple(images.shape), tuple(labels.shape), labels.dtype)
+print(len(dataset), len(train_loader))</div>
+<div class="code">(64, 1, 28, 28) (64,) torch.int64
+60000 938</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>next(iter(train_loader))</code></td><td>loader에서 첫 batch 하나만 꺼내요. 부를 때마다 새로 시작한 첫 batch예요</td></tr>
+  <tr><td><code>images.shape</code></td><td>사진 64장 → (64, 1, 28, 28)</td></tr>
+  <tr><td><code>labels.shape</code>, <code>dtype</code></td><td>정답 64개 → (64,), int64</td></tr>
+  <tr><td><code>len(dataset)</code> / <code>len(train_loader)</code></td><td>sample 수 60,000 / batch 수 938 (Q4)</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p><code>len(dataset)</code>은 sample 수, <code>len(loader)</code>는 batch 수예요. 둘을 바꿔 놓은 선택지가 함정이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — dataset[0]과 next(iter(loader))의 이미지 shape은 각각?</summary>
+<p>(1, 28, 28)과 (64, 1, 28, 28)이에요(batch_size 64일 때).</p></details>
+
+<h3>Q4. batch 수 <code>len(loader)</code>는 어떻게 세요? <span class="st">★★★ 중간 최저 정답률</span></h3>
+<p><b>답.</b> <code>drop_last=False</code>(기본)면 올림(N ÷ B), <code>drop_last=True</code>면 내림(N ÷ B)이에요. N은 sample 수, B는 batch_size예요.</p>
+<p>중간고사 13번(정답률 36.4%)과 20번(30.3%)이 바로 이 계산이었어요. 기말에는 FashionMNIST 숫자로 다시 나오기 쉬워요. 나눗셈 몫을 구하고, 나머지가 있으면 False일 때만 1을 더해요.</p>
+<p>손풀이 순서는 "64 곱하기 표 → 몫과 나머지 → 나머지가 있으면 +1"이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>사과 10,000개를 64개들이 상자에 담는 일이에요. 꽉 찬 상자 156개에 16개가 남아요. 남은 16개도 작은 상자에 담으면(drop_last=False) 157상자, 버리면(True) 156상자예요.</p>
+</div>
+<table>
+  <tr><th>N ÷ 64</th><th>몫, 나머지</th><th>drop_last=False</th><th>drop_last=True</th><th>어디서</th></tr>
+  <tr><td>10,000</td><td>64×156 = 9,984 → 156, 나머지 16</td><td><b>157</b> (마지막 16)</td><td>156</td><td>함수판 train, test</td></tr>
+  <tr><td>5,000</td><td>64×78 = 4,992 → 78, 나머지 8</td><td><b>79</b> (마지막 8)</td><td>78</td><td>Week06 train</td></tr>
+  <tr><td>1,000</td><td>64×15 = 960 → 15, 나머지 40</td><td><b>16</b> (마지막 40)</td><td>15</td><td>Week06 val</td></tr>
+  <tr><td>60,000</td><td>64×937 = 59,968 → 937, 나머지 32</td><td><b>938</b> (마지막 32)</td><td>937</td><td>셀 30</td></tr>
+  <tr><td>2,000</td><td>64×31 = 1,984 → 31, 나머지 16</td><td><b>32</b> (마지막 16)</td><td>31</td><td>함수판 val</td></tr>
+</table>
+<p>세 줄 손풀이(10,000 ÷ 64). 공식 올림(N ÷ B) → 대입 10,000 = 64 × 156 + 16, 나머지가 있으니 156 + 1 → 답 <b>157개, 마지막 batch 16장</b>. 표의 숫자는 전부 torch DataLoader로 직접 확인했어요.</p>
+<div class="code">ds = TensorDataset(torch.zeros(10000, 1, 28, 28), torch.zeros(10000, dtype=torch.long))
+a = DataLoader(ds, batch_size=64)
+b = DataLoader(ds, batch_size=64, drop_last=True)
+sizes = [len(x) for x, y in a]
+print(len(a), sizes[-1], len(b))</div>
+<div class="code">157 16 156</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>외울 세 쌍 — 10,000/64 → 157(마지막 16), 5,000/64 → 79(마지막 8), 1,000/64 → 16(마지막 40). True면 하나씩 줄어요(나머지가 0이 아닐 때).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 3,000장, batch 64, drop_last=False면 len(loader)와 마지막 batch 크기는?</summary>
+<p>47개, 마지막 56장이에요. 64 × 46 = 2,944, 3,000 − 2,944 = 56(torch 확인).</p></details>
+
+<h3>Q5. 마지막 batch 크기와 shuffle 함정은요? <span class="st">★★★</span></h3>
+<p><b>답.</b> 마지막 batch 크기 = N − (len − 1) × B예요. shuffle은 <b>어떤 sample이 들어가는지</b>만 바꾸고 batch 크기 목록은 그대로예요.</p>
+<p>중간 13번은 10개를 batch 4로 묶는 문제였어요. 4, 4, 2라서 3개이고, 마지막 x는 (2, 2)였어요. 맨 앞 숫자가 batch 크기라서 마지막에는 2가 나와요.</p>
+<p>중간 20번은 shuffle=True로 batch 3·4·6을 비교했어요. 크기 목록은 [3,3,3,1], [4,4,2], [6,4]로 섞어도 똑같아요. 오답 보기는 "shuffle이 크기를 바꾼다", "shuffle은 batch 순서만 섞는다"였어요. 실제로는 sample 순서를 섞은 뒤 묶어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>카드 10장을 4장씩 나눠 줄 때 카드를 섞든 안 섞든 손에 쥐는 장수는 4, 4, 2예요. 섞으면 어떤 카드를 받는지만 달라져요.</p>
+</div>
+<div class="code">ds = TensorDataset(torch.zeros(10, 2))
+for bs in [3, 4, 6]:
+    a = DataLoader(ds, batch_size=bs, shuffle=True)
+    b = DataLoader(ds, batch_size=bs, shuffle=True, drop_last=True)
+    print(bs, len(a), [len(t[0]) for t in a], len(b))</div>
+<div class="code">3 4 [3, 3, 3, 1] 3
+4 3 [4, 4, 2] 2
+6 2 [6, 4] 1</div>
+<table>
+  <tr><th style="width:18%">batch</th><th>False 목록</th><th>True면</th></tr>
+  <tr><td>3</td><td>10 = 3×3 + 1 → [3,3,3,1], 4개</td><td>1개 버려 3개</td></tr>
+  <tr><td>4</td><td>10 = 4×2 + 2 → [4,4,2], 3개</td><td>2개 버려 2개</td></tr>
+  <tr><td>6</td><td>10 = 6×1 + 4 → [6,4], 2개</td><td>4개 버려 1개</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"shuffle=True면 batch 개수나 크기가 달라진다"는 틀린 보기예요. 개수와 크기는 N, B, drop_last만으로 정해져요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 100장, batch 32, drop_last=False면 마지막 batch는 몇 장?</summary>
+<p>4장이에요. 32 × 3 = 96, 100 − 96 = 4. batch는 4개예요.</p></details>
+
+<h3>Q6. <code>random_split</code>은 뭐예요? <span class="st">★★</span></h3>
+<p><b>답.</b> Dataset 하나를 겹치지 않게 정해진 개수로 나눠 주는 함수예요. 길이 리스트의 <b>합이 전체 수와 같아야</b> 해요.</p>
+<p>반복문판(셀 40)은 60,000장을 [50000, 10000]으로 나눠 train/validation으로 썼어요. 함수판(셀 43)은 CPU라서 [10000, 2000, 48000]으로 줄였고 48,000은 안 쓰는 몫이에요(11/16 36:22). Week06은 [5000, 1000, 54000]이에요.</p>
+<p><code>generator=torch.Generator().manual_seed(42)</code>는 돌릴 때마다 같은 분할이 나오게 하는 장치예요. 교수님은 "없어도 돼요. 없으면 랜덤이 들어가는 거고"라고 했어요(11/16 1:07:05).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>케이크 60,000조각을 접시 셋에 나눠 담는 거예요. 접시에 적은 개수의 합이 60,000이 아니면 "조각 수가 안 맞아요" 하고 멈춰요.</p>
+</div>
+<div class="code">train_dataset, val_dataset, _ = random_split(dataset, [10000, 2000, 48000],
+                                            generator=torch.Generator().manual_seed(42))
+print(len(train_dataset), len(val_dataset))
+random_split(dataset, [50000, 5000])</div>
+<div class="code">10000 2000
+ValueError: Sum of input lengths does not equal the length of the input dataset!</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>train_dataset, val_dataset, _ = ...</code></td><td>길이가 3개라 돌려받는 것도 3개. 안 쓰는 몫은 <code>_</code>(버리는 이름)에 받아요</td></tr>
+  <tr><td><code>[50000, 5000]</code></td><td>합 55,000 ≠ 60,000이라 에러예요(torch 2.14 확인)</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>① 합 = 전체 수인지 먼저 더해 봐요. ② 돌려받는 개수 = 길이 리스트 원소 수. ③ 클래스 비율을 맞춰 주는 나누기(stratified)는 아니에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 60,000장에 random_split(dataset, [30000, 30000])은 에러인가요?</summary>
+<p>아니에요. 합이 60,000이라 정상이고 두 덩어리가 나와요.</p></details>
+
+<h3>Q7. logits가 뭐예요? 출력이 왜 (B, 10)이에요? <span class="st">★★★</span></h3>
+<p><b>답.</b> logits는 확률로 바꾸기 전의 <b>클래스별 점수</b>예요. 분류 모델은 사진 한 장마다 클래스 수만큼 점수를 내서, batch면 (B, 클래스 수)가 돼요.</p>
+<p>회귀는 batch 5개를 넣으면 예측 5개가 나왔어요. 분류는 사진 <b>한 장</b>에도 숫자가 10개 나와요. 교수님은 "배치의 사이즈로 생각하면 안 돼요"(11/16 10:38), 마지막 출력 크기는 "무조건 클래스 개수"라고 했어요(11/16 21:27).</p>
+<p>logits는 음수일 수도 있고 합이 1도 아니에요. 그냥 "이 칸이 정답일 것 같은 정도" 점수예요. Week05 모델은 <code>Flatten</code> → <code>Linear(784, 10)</code>이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>심사위원이 옷 사진 한 장을 보고 10개 항목(티셔츠, 바지, …)에 점수를 매기는 표예요. 64장이면 64줄짜리 점수표가 생겨요.</p>
+</div>
+<div class="code">images = torch.zeros(64, 1, 28, 28)
+flat = nn.Flatten()(images)
+logits = nn.Linear(784, 10)(flat)
+print(tuple(flat.shape), tuple(logits.shape))</div>
+<div class="code">(64, 784) (64, 10)</div>
+<table>
+  <tr><th style="width:42%">계산</th><th>세 줄 손풀이</th></tr>
+  <tr><td>Flatten</td><td>(B, C, H, W) → (B, C×H×W) → (64, 1×28×28) = <b>(64, 784)</b></td></tr>
+  <tr><td>Linear(784, 10)</td><td>마지막 칸 784를 10으로 → batch 64는 그대로 → <b>(64, 10)</b></td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>분류 모델 출력 = (batch 크기, 클래스 수). 예측 번호는 <code>logits.argmax(dim=1)</code>로 (B,)예요. Flatten은 batch 차원(맨 앞)을 남겨요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 클래스가 4개인 분류 모델에 사진 10장을 넣으면 logits shape은?</summary>
+<p>(10, 4)예요.</p></details>
+
+<h3>Q8. 분류에서는 왜 MSE 대신 Cross Entropy를 써요? <span class="st">★★</span></h3>
+<p><b>답.</b> 클래스 번호 0, 1, 2, 3에는 거리 개념이 없어서예요. Cross Entropy는 <b>−log(정답 클래스의 확률)</b>로, 정답 칸 확률만 봐요.</p>
+<p>정답이 3번인데 1로 예측했다고 "2만큼 틀렸다"고 할 수 없어요. 그냥 틀린 거예요(11/16 08:20). 그래서 차이를 제곱하는 MSE를 못 써요.</p>
+<p>대신 점수(logits)를 softmax로 확률(양수, 합 1)로 바꾸고, 정답 칸의 확률을 봐요. 1에 가까우면 loss가 0에 가깝고, 0에 가까우면 loss가 커요. 확률은 클수록 좋은 값이라 뒤집어야 해서 −log를 써요(11/16 17:42).</p>
+<div class="box eg"><span class="t">비유 — 교수님 예</span>
+<p>두 학생이 둘 다 정답 2번을 골랐어요. A는 "2번이 70% 확실", B는 "2번 50%, 1번도 25%"예요. 채점(accuracy)은 둘 다 맞음이지만, 불안하게 맞힌 B는 조금만 흔들려도 틀릴 수 있어요. 그래서 B에게 loss를 더 줘요.</p>
+</div>
+<table>
+  <tr><th></th><th>확률</th><th>예측</th><th>loss = −ln(정답 칸 확률)</th></tr>
+  <tr><td>모델 A</td><td>[0.1, 0.1, 0.7, 0.1]</td><td>2 (정답)</td><td>−ln 0.7 = <b>0.3567</b></td></tr>
+  <tr><td>모델 B</td><td>[0.2, 0.25, 0.5, 0.05]</td><td>2 (정답)</td><td>−ln 0.5 = <b>0.6931</b></td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"Cross Entropy는 정답 칸 확률만 본다", "정답 확률이 클수록 loss가 작다", "맞혀도 확신이 약하면 loss가 크다". 교수님은 "디테일한 로스 계산법은 사실 중요하지 않아요"(11/16 24:42)라고 했으니, 넣는 법(Q9)을 더 확실히 외우세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 정답 칸 확률이 1이면 Cross Entropy loss는?</summary>
+<p>0이에요. −ln 1 = 0이에요.</p></details>
+
+<h3>Q9. <code>nn.CrossEntropyLoss</code>에는 무엇을 어떤 모양으로 넣어요? <span class="st">★★★ 시험 단골</span></h3>
+<p><b>답.</b> 첫째 칸에 softmax 하지 않은 logits <b>(B, C) float</b>, 둘째 칸에 정답 번호 <b>(B,) int64</b>를 넣어요. 결과는 batch 평균 loss 숫자 하나예요.</p>
+<p>CrossEntropyLoss는 안에서 softmax와 −log를 알아서 해요. 그래서 모델 forward에 softmax를 넣으면 안 돼요. softmax를 먼저 하고 넣으면 <b>에러 없이 틀린 값</b>이 나와서 더 위험해요.</p>
+<p>회귀의 MSELoss는 예측과 정답 shape이 같아야 했지만, CrossEntropyLoss는 (B, C)와 (B,)로 shape이 <b>다른 게 정상</b>이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>자동 채점기에 "원점수표"와 "정답 번호 목록"을 넣으면 채점기가 알아서 환산(softmax)하고 감점(−log)해서 평균 점수 하나를 줘요. 이미 환산한 표를 넣으면 두 번 환산돼서 엉뚱한 점수가 나와요.</p>
+</div>
+<div class="code">logits = torch.tensor([[2.0, 1.0, 0.1],
+                       [0.5, 2.5, 0.0]])
+y = torch.tensor([0, 1])
+criterion = nn.CrossEntropyLoss()
+print(round(criterion(logits, y).item(), 4))
+print(round(criterion(logits.softmax(dim=1), y).item(), 4))
+criterion(logits, torch.tensor([0., 1.]))</div>
+<div class="code">0.3069
+0.738
+RuntimeError: expected target dtype to be Long or Byte, but got Float</div>
+<table>
+  <tr><th style="width:42%">단계</th><th>계산</th></tr>
+  <tr><td>1. softmax</td><td>1행 [0.6590, 0.2424, 0.0986], 2행 [0.1112, 0.8214, 0.0674]</td></tr>
+  <tr><td>2. 정답 칸</td><td>1행 0번 0.6590, 2행 1번 0.8214</td></tr>
+  <tr><td>3. sample별 −ln</td><td>0.4170, 0.1967</td></tr>
+  <tr><td>4. 평균</td><td>(0.4170 + 0.1967) ÷ 2 = <b>0.3069</b></td></tr>
+  <tr><td>softmax 먼저 넣음</td><td>에러 없이 0.738 (틀린 값)</td></tr>
+  <tr><td>정답을 float로</td><td>RuntimeError</td></tr>
+  <tr><td>정답을 (B, 1) 모양으로</td><td>RuntimeError: 0D or 1D target tensor expected</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>외울 한 줄은 "CrossEntropyLoss(logits (B,C), y (B,) long), softmax 넣지 않기, 결과는 평균 숫자 하나"예요. 원-핫 (B, C) 정답, softmax 확률 입력, (B,) 텐서 출력은 모두 틀린 보기예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — batch 64, 클래스 10일 때 criterion(logits, y)의 결과 shape은?</summary>
+<p>숫자 하나(shape ())예요. 기본이 평균이라서예요(torch 확인).</p></details>
+
+<h3>Q10. 정확도(accuracy)는 어떻게 계산해요? <span class="st">★★★</span></h3>
+<p><b>답.</b> <code>predictions = logits.argmax(dim=1)</code>로 예측 번호를 뽑고, <code>(predictions == y).sum().item()</code>으로 맞힌 수를 세서 전체 수로 나눠요.</p>
+<p>softmax는 크기 순서를 안 바꿔요. 그래서 확률로 바꾸지 않고 logits에서 바로 가장 큰 칸을 골라요(11/16 25:39). 교수님은 이 부분을 "이 정도 알아야 되지 않을까요"라고 했어요(11/16 29:49).</p>
+<p>loss는 backward로 가중치를 고치는 데 쓰고, accuracy는 사람이 보는 점수예요. 그래서 회귀 코드에 없던 <code>total_correct</code>가 생겼어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>시험지마다 가장 크게 동그라미 친 답(argmax)을 정답지와 대조해서 맞은 개수를 세는 채점이에요.</p>
+</div>
+<div class="code">logits = torch.tensor([[0.2, 1.5, -0.3],
+                       [2.0, 0.1,  0.4],
+                       [0.0, 0.3,  0.9],
+                       [1.1, 1.0, -2.0]])
+y = torch.tensor([1, 0, 2, 1])
+predictions = logits.argmax(dim=1)
+correct = (predictions == y).sum().item()
+print(predictions, correct, correct / len(y))</div>
+<div class="code">tensor([1, 0, 2, 0]) 3 0.75</div>
+<p>"75.44의 의미를 여러분은 알아야 돼요"(11/16 34:56). 셀 40의 validation accuracy 75.44%는 validation 10,000장 중 <b>7,544장</b>을 맞혔다는 뜻이에요. 10클래스를 눈 감고 찍으면 약 10%예요.</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>정확도 % × 전체 수 = 맞힌 수. 65.00%의 val 2,000장이면 1,300장, 74.35%면 1,487장이에요(셀 47).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — val 2,000장에서 1,300장을 맞혔다면 accuracy는?</summary>
+<p>0.65, 곧 65.00%예요.</p></details>
+
+<h3>Q11. epoch 평균 loss는 왜 <code>loss.item() * n</code>으로 쌓아요? <span class="st">★★</span></h3>
+<p><b>답.</b> loss는 batch 평균이라서, 마지막 batch가 작으면 batch 평균들을 그냥 평균할 때 작은 batch가 너무 크게 반영돼요. 그래서 평균 × sample 수로 합을 만든 뒤 전체 sample 수로 나눠요.</p>
+<p>교수님 예(11/16 30:24)는 batch loss가 1(100개), 1(100개), 2(2개)였어요. 그냥 평균하면 (1+1+2) ÷ 3 = 1.33인데, 200개가 1이었는데 2개 때문에 확 올라가서 "공정한 게 아니다"라고 했어요.</p>
+<p>가중 평균은 (1×100 + 1×100 + 2×2) ÷ 202 = 204 ÷ 202 ≈ 1.01이에요. 이게 실제 sample 하나당 평균 loss예요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>반 평균을 낼 때 학생 100명 반, 100명 반, 2명 반의 "반 평균 세 개"를 그냥 평균하면 2명 반이 다른 반과 같은 무게를 가져요. 학생 수로 가중해야 전체 학생 평균이 돼요.</p>
+</div>
+<table>
+  <tr><th>예</th><th>그냥 평균</th><th>세 줄 손풀이 (가중 평균)</th></tr>
+  <tr><td>1(100), 1(100), 2(2)</td><td>4 ÷ 3 = 1.33</td><td>Σ(평균×n) ÷ Σn → 204 ÷ 202 → <b>1.01</b></td></tr>
+  <tr><td>1,1,1,1 (각 20), 3 (10)</td><td>7 ÷ 5 = 1.4</td><td>(80 + 30) ÷ 90 → 110 ÷ 90 → <b>1.22</b></td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>코드 세 줄을 외워요. <code>total_loss += loss.item() * n</code>, <code>total_samples += n</code>, 마지막 <code>total_loss / total_samples</code>. 선택지에서 "그냥 평균" 값이 함정이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — batch 크기가 모두 같으면 그냥 평균과 가중 평균은 같나요?</summary>
+<p>같아요. 모든 n이 같으면 무게가 같아서 결과도 같아요. 마지막 batch가 작을 때만 달라져요.</p></details>
+
+<h3>Q12. <code>train_one_epoch</code>와 <code>evaluate</code>는 뭐가 달라요? <span class="st">★★★ "그냥 외우세요"</span></h3>
+<p><b>답.</b> evaluate에는 optimizer 인자와 세 줄(<code>optimizer.zero_grad()</code>, <code>loss.backward()</code>, <code>optimizer.step()</code>)이 <b>없고</b>, 대신 <code>model.eval()</code>과 <code>with torch.no_grad():</code>가 있어요. 나머지는 같아요.</p>
+<p>교수님은 "그다음 게 진짜 이제 핵심인데"(11/16 35:08), "어떤 클래시피케이션에서도 쓸 수 있는 트레이닝 함수예요. 그냥 외우세요"(11/16 37:39)라고 했고, 11/30에도 "외워라"라고 했어요. 함수 한 번 호출이 1 epoch이에요.</p>
+<p>validation은 가중치를 고치지 않고 성적만 재는 단계라서 기울기를 지우고, 구하고, 적용하는 세 줄이 필요 없어요. 하지만 forward와 loss 계산은 해요. validation loss를 기록해야 하니까요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>문제집 풀기(train)는 풀고 → 채점하고 → 틀린 걸 고쳐요. 모의고사(evaluate)는 풀고 → 채점만 해요. 고치는 단계 세 줄이 빠진 거예요.</p>
+</div>
+<div class="code">def evaluate(model, data_loader, criterion, device):
+    model.eval()
+    total_loss = 0.0
+    total_correct = 0
+    total_samples = 0
+    with torch.no_grad():
+        for x, y in data_loader:
+            x = x.to(device)
+            y = y.to(device)
+            logits = model(x)
+            loss = criterion(logits, y)
+            n = y.size(0)
+            total_loss += loss.item() * n
+            predictions = logits.argmax(dim=1)
+            total_correct += (predictions == y).sum().item()
+            total_samples += n
+    return total_loss / total_samples, total_correct / total_samples</div>
+<table>
+  <tr><th>항목</th><th><code>train_one_epoch</code></th><th><code>evaluate</code></th></tr>
+  <tr><td>인자</td><td>model, data_loader, criterion, <b>optimizer</b>, device</td><td>optimizer <b>없음</b></td></tr>
+  <tr><td>맨 위</td><td><code>model.train()</code></td><td><code>model.eval()</code></td></tr>
+  <tr><td>기울기</td><td>켜 둠</td><td><code>with torch.no_grad():</code> (한 칸 더 들여쓰기)</td></tr>
+  <tr><td>세 줄</td><td>zero_grad, backward, step</td><td><b>없음</b></td></tr>
+  <tr><td>같은 것</td><td colspan="2">forward, loss, <code>loss.item()*n</code>, argmax(dim=1), 맞힌 수, sample 수, return (평균 loss, accuracy)</td></tr>
+</table>
+<p>쓰는 쪽에서는 model, criterion, optimizer를 epoch 반복문 <b>밖에서 한 번만</b> 만들어요(11/16 40:07). 안에서 만들면 매 epoch 처음부터 다시 학습해요. 함수판 3 epoch 결과(셀 47, train 10,000 · val 2,000)는 val accuracy 65.00% → 70.40% → 74.35%였어요.</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"evaluate에 들어 있지 않은 것"을 고르는 문제면 zero_grad, backward, step(그리고 optimizer 인자)이에요. <code>model.eval()</code>과 <code>criterion(logits, y)</code>는 evaluate에도 <b>있어요</b>.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — evaluate에서 loss를 계산하는 이유는?</summary>
+<p>validation loss를 기록해서 학습이 잘 되는지 보기 위해서예요. 계산만 하고 backward는 안 해요.</p></details>
+
+<h3>Q13. <code>model.train()</code>/<code>model.eval()</code>과 <code>torch.no_grad()</code>는 뭐가 달라요? <span class="st">★★★</span></h3>
+<p><b>답.</b> <code>model.train()</code>/<code>eval()</code>은 Dropout·BatchNorm 같은 층의 <b>모드</b>만 바꾸고 기울기는 안 꺼요. <code>torch.no_grad()</code>는 <b>기울기 기록</b>을 끄고 모드는 안 바꿔요.</p>
+<p>torch로 확인하면 <code>model.eval()</code>만 하고 forward하면 출력의 <code>requires_grad</code>가 True, <code>with torch.no_grad():</code> 안에서는 False예요. 그래서 evaluate에는 둘 다 써요.</p>
+<p>지금 모델(Flatten·Linear)에는 Dropout·BatchNorm이 없어서 eval이 실제로 바꾸는 건 없어요. 교수님도 "지금은 필요가 없는데"(11/16 33:48)라고 했지만 규칙처럼 둘 다 써요. train_one_epoch 맨 위의 <code>model.train()</code>은 evaluate가 eval 모드로 바꿔 놓은 걸 되돌리려고 "무조건 있는 거예요"(11/16 36:22).</p>
+<div class="box eg"><span class="t">비유</span>
+<p><code>model.eval()</code>은 운동선수가 "경기 모드" 유니폼으로 갈아입는 것, <code>no_grad()</code>는 코치가 "이번엔 기록지 안 쓴다"고 정하는 거예요. 유니폼을 갈아입어도 기록지는 따로 꺼야 해요.</p>
+</div>
+<table>
+  <tr><th></th><th>하는 일</th><th>안 하는 일</th></tr>
+  <tr><td><code>model.train()</code> / <code>model.eval()</code></td><td>층 동작 모드 전환</td><td>기울기를 끄지 않아요. 가중치도 안 고쳐요</td></tr>
+  <tr><td><code>torch.no_grad()</code></td><td>with 블록 안 기울기 기록 끄기</td><td>모드를 안 바꿔요</td></tr>
+  <tr><td><code>optimizer.zero_grad()</code></td><td>쌓인 기울기를 0으로 지우기</td><td>기록을 끄는 게 아니에요</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>틀린 보기 셋을 외워요. "eval()이 gradient를 끈다", "no_grad()가 Dropout을 평가용으로 바꾼다", "train()이 파라미터를 업데이트한다"(업데이트는 <code>step()</code>).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — zero_grad와 no_grad의 차이는?</summary>
+<p>zero_grad는 학습 중 batch마다 쌓인 기울기를 0으로 지우고, no_grad는 평가 때 기울기 기록 자체를 꺼요.</p></details>
+
+<h3>Q14. validation accuracy가 train보다 높게 나왔어요. 버그인가요? <span class="st">★★</span></h3>
+<p><b>답.</b> 아니에요. 첫 epoch에는 정상이에요. train 점수는 epoch <b>도중</b> 고치기 전 batch마다 잰 값을 모은 것이고, validation은 epoch을 <b>다 마친</b> 모델로 재기 때문이에요.</p>
+<p>셀 40(50,000 / 10,000, 1 epoch) 결과가 Train 1.0076 / 69.76%, Validation 0.7610 / 75.44%였어요. train 쪽에는 거의 무작위였던 초반 batch의 오답이 섞여 있어서 낮게 나와요.</p>
+<p>그리고 validation은 train에 쓰지 않은 데이터예요. 그래서 "마지막 epoch이 가장 좋다는 보장이 없으니 validation이 가장 좋을 때를 고른다"가 Week06의 best 저장으로 이어져요. test는 다 고른 뒤 한 번만 써요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>학기 내내 본 쪽지시험 평균(train)보다 학기말에 본 모의고사(validation)가 더 잘 나오는 것과 같아요. 쪽지시험 평균에는 학기 초에 못 본 점수가 섞여 있으니까요.</p>
+</div>
+<table>
+  <tr><th>데이터</th><th>가중치 고침</th><th>언제·왜</th><th>loader shuffle</th></tr>
+  <tr><td>train</td><td>O</td><td>batch마다 학습</td><td>True</td></tr>
+  <tr><td>validation</td><td>X</td><td>매 epoch 성적 확인, 가중치 고르기</td><td>False (섞어도 결과 같음)</td></tr>
+  <tr><td>test</td><td>X</td><td>다 고른 뒤 한 번만(Week06)</td><td>False</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"val이 train보다 높으면 무조건 버그"와 "train 지표는 epoch이 끝난 모델로 다시 잰 값"은 틀린 보기예요. validation loader를 섞지 않는 이유는 "가중치가 고정이라 섞어도 결과가 같아서"예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — validation 점수로 모델을 고른 뒤 그 점수를 최종 성능이라고 하면 왜 안 되나요?</summary>
+<p>그 점수 때문에 골랐으니 실제보다 좋게 보이기 때문이에요. 교수님 말로 "약간 사기"라서 처음 보는 test로 한 번 더 재요(11/16 06:38).</p></details>
+
+<div class="box tip"><span class="t">이 장 3줄 요약</span>
+<ul>
+  <li>FashionMNIST 한 장은 ToTensor 뒤 (1,28,28) float 0~1, batch는 (64,1,28,28)과 (64,) int64. batch 수는 올림(N÷B)이고 10,000/64 → 157(마지막 16), 5,000/64 → 79, 1,000/64 → 16이에요. shuffle은 개수·크기를 안 바꿔요.</li>
+  <li>분류 모델은 logits (B, 클래스 수)를 내고, CrossEntropyLoss에 softmax 없이 logits와 (B,) int64 정답을 넣으면 평균 loss 하나가 나와요. 정확도는 argmax(dim=1) → 맞힌 수 ÷ 전체예요.</li>
+  <li>evaluate = train_one_epoch − optimizer·zero_grad·backward·step + model.eval()·no_grad. eval은 기울기를 끄지 않아요. epoch loss는 loss.item()×n 누적 ÷ 전체 sample 수예요.</li>
+</ul>
+</div>

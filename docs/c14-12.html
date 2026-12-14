@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q12. SimpleCNN_pool은 shape이 어떻게 변하고 왜 3,226개예요? ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k4"><a href="index.html#c14">← 보드</a><span>Week07 CNN 기초 — 합성곱·출력 크기·파라미터 · 12/15</span></div><h1>Q12. SimpleCNN_pool은 shape이 어떻게 변하고 왜 3,226개예요? ★★★</h1>
+<p><b>답.</b> 28 → 28 → 14 → 12 → 6 순서로 줄어서 마지막이 (8, 6, 6), <a class="w" href="words.html#w56" data-w="56">Flatten</a> 288칸이에요. <a class="w" href="words.html#w7" data-w="7">파라미터</a>는 40 + 296 + 2,890 = 3,226개예요.</p>
+<p>Q8 모델에 (Conv → <a class="w" href="words.html#w75" data-w="75">ReLU</a> → MaxPool) 블록 <a class="w" href="words.html#w35" data-w="35">모양</a>을 입힌 거예요. conv 두 개의 파라미터(40, 296)는 Q8과 똑같아요. 바뀐 건 <a class="w" href="words.html#w81" data-w="81">fc</a> 하나예요. pool 두 번으로 면적이 1/16이 되면서 fc 입력이 5,408에서 288로 줄었어요. 차이 51,200개가 전부 여기서 나와요.</p>
+<p>조심할 점은 conv2가 <a class="w" href="words.html#w169" data-w="169">padding</a> 0이라 14 → <b>12</b>라는 거예요. 옛 모델처럼 "28 → 14 → 7"이 습관처럼 나오면 틀려요.</p>
+<div class="code">class SimpleCNN_pool(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.conv1 = nn.Conv2d(1, 4, kernel_size=3, padding=1)
+        self.conv2 = nn.Conv2d(4, 8, kernel_size=3, padding=0)
+        self.relu = nn.ReLU()
+        self.pool = nn.MaxPool2d(2)
+        self.flatten = nn.Flatten()
+        self.fc = nn.Linear(8 * 6 * 6, 10)
+
+    def forward(self, x):                      # (B, 1, 28, 28)
+        x = self.pool(self.relu(self.conv1(x)))  # (B, 4, 14, 14)
+        x = self.pool(self.relu(self.conv2(x)))  # (B, 8, 6, 6)
+        x = self.fc(self.flatten(x))             # (B, 288) → (B, 10)
+        return x</div>
+<div class="tw"><table>
+  <tr><th>단계</th><th>계산</th><th>shape (B=64)</th></tr>
+  <tr><td>입력</td><td></td><td>(64, 1, 28, 28)</td></tr>
+  <tr><td>conv1 (P=1)</td><td>(28 + 2 − 3) + 1 = 28</td><td>(64, 4, 28, 28)</td></tr>
+  <tr><td>relu</td><td>모양 그대로</td><td>(64, 4, 28, 28)</td></tr>
+  <tr><td>pool</td><td>28 ÷ 2</td><td>(64, 4, 14, 14)</td></tr>
+  <tr><td>conv2 (P=0)</td><td>(14 − 3) + 1 = 12</td><td>(64, 8, 12, 12)</td></tr>
+  <tr><td>relu</td><td>모양 그대로</td><td>(64, 8, 12, 12)</td></tr>
+  <tr><td>pool</td><td>12 ÷ 2</td><td>(64, 8, 6, 6)</td></tr>
+  <tr><td>flatten</td><td>8 × 6 × 6</td><td>(64, 288)</td></tr>
+  <tr><td>fc</td><td></td><td>(64, 10)</td></tr>
+</table></div>
+<div class="tw"><table>
+  <tr><th>층</th><th>공식 → 대입</th><th>개수</th></tr>
+  <tr><td>conv1</td><td>4·1·9 + 4</td><td>40</td></tr>
+  <tr><td>conv2</td><td>8·4·9 + 8</td><td>296</td></tr>
+  <tr><td>relu, pool, flatten</td><td><a class="w" href="words.html#w142" data-w="142">없음</a></td><td>0</td></tr>
+  <tr><td>fc</td><td>288 × 10 + 10</td><td>2,890</td></tr>
+  <tr><td><b>합계</b></td><td></td><td><b>3,226</b></td></tr>
+</table></div>
+<p><code>self.pool(self.relu(self.conv1(x)))</code>처럼 괄호가 겹치면 <b>안쪽부터</b> 실행돼요. conv1 → relu → pool 순서예요. 3,226개는 <a class="w" href="words.html#w80" data-w="80">MLP</a>(101,770)의 약 3%, <a class="w" href="words.html#w67" data-w="67">Linear</a>(7,850)보다도 적어요. 표의 shape과 개수는 torch로 확인했어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>사진을 두 번 반씩 줄여 썸네일로 만든 뒤 채점하니 채점표가 1/16로 짧아졌어요. 돋보기 값(conv)은 그대로예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"28 → 28 → 14 → 12 → 6, Flatten 288, 총 3,226". 54,426 → 3,226에서 줄어든 층은 fc 하나뿐이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — SimpleCNN_pool의 fc weight shape은?</summary>
+<p>(10, 288)이에요. Linear(288, 10)의 <a class="w" href="words.html#w68" data-w="68">weight</a>는 (out, in).</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q12. SimpleCNN_pool은 shape이 어떻게 변하고 왜 3,226개예요? ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c14-13.html">다음 카드 → Q13. 12/7 수업에서 손으로 푼 shape 문제는 어떻게 풀어요? ★★★</a><div class="pn"><a href="c14-11.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c14"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북·PPT · 실습3 노트북 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

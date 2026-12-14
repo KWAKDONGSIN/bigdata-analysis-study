@@ -1,0 +1,365 @@
+<!-- 13장: Week06 문답. make_loaders, 첫 batch shape, 파라미터 수, best 모델 저장 규칙, 로그 읽기, state_dict 저장·복원, test 한 번, 실습1 Linear 결과, 12/7 공정한 비교, accuracy 함정 -->
+<h2>Week06 — 가장 좋은 모델 고르고 test로 한 번 평가</h2>
+<p class="lead">5주차에 만든 학습 반복(train_one_epoch → evaluate)은 그대로 둬요. 6주차의 질문은 하나예요. "20번 학습하는 동안 나온 가중치 20벌 중 <b>어느 것을 최종 모델로 쓸까?</b>" 답은 validation 정확도가 가장 높았던 순간을 파일로 저장해 두고, 다 끝난 뒤 그 파일을 불러와 test로 딱 한 번 평가하는 거예요. 이 장은 그 과정을 학생이 실제로 물어볼 질문 순서대로 풀어요.</p>
+
+<div class="box eg"><span class="t">비유 — 요리 대회 연습</span>
+<p>20일 동안 매일 같은 요리를 연습한다고 해 봐요. 매일 저녁 친구(validation)에게 맛을 보여 주고, 지금까지 중 가장 맛있다는 날의 레시피만 수첩에 옮겨 적어요. 대회 날(test)에는 그 수첩의 레시피로 딱 한 번 요리해요. 마지막 날 레시피가 꼭 제일 맛있는 건 아니에요.</p>
+</div>
+
+<h3>Q1. 6주차는 5주차랑 뭐가 달라요? 데이터는 어떻게 나눠요?</h3>
+<p><b>답.</b> 학습 코드는 같고, "매 epoch마다 val 정확도를 재서 최고일 때만 가중치를 저장하는 것"과 "끝난 뒤 test로 한 번 평가하는 것"이 새로 붙어요.</p>
+<p>데이터는 세 묶음이에요. FashionMNIST 원본 학습용 60,000장을 <code>random_split</code>으로 train 5,000장, validation 1,000장, 안 쓰는 54,000장으로 나눠요. test는 따로 불러오는 10,000장이에요(<code>train=False</code>).</p>
+<p>세 묶음은 하는 일이 달라요. train은 가중치를 바꾸는 데, validation은 "어느 epoch이 제일 좋았나"를 고르는 데, test는 다 고른 뒤 최종 점수를 보고하는 데 써요.</p>
+<table>
+  <tr><th>묶음</th><th>장 수</th><th>하는 일</th></tr>
+  <tr><td>train</td><td>5,000</td><td>학습. backward와 step으로 가중치를 바꿔요</td></tr>
+  <tr><td>validation (val)</td><td>1,000</td><td>선택. best epoch, best 모델을 골라요</td></tr>
+  <tr><td>unused</td><td>54,000</td><td>수업에서는 안 써요(빨리 돌리려고 일부만 씀)</td></tr>
+  <tr><td>test</td><td>10,000</td><td>최종 보고. 고른 모델로 딱 한 번</td></tr>
+</table>
+<div class="code">train_dataset, val_dataset, unused = random_split(
+    dataset, [5000, 1000, len(dataset) - 6000],
+    generator=torch.Generator().manual_seed(42))</div>
+<table>
+  <tr><th style="width:38%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>random_split(dataset, [...])</code></td><td>데이터를 무작위로 섞어 리스트에 적힌 크기대로 나눠요</td></tr>
+  <tr><td><code>len(dataset) - 6000</code></td><td>60,000 − 6,000 = 54,000. 크기 합이 원본과 같아야 에러가 안 나요</td></tr>
+  <tr><td><code>manual_seed(42)</code></td><td>섞는 순서를 고정해서 누가 돌려도 같은 나눔이 나오게 해요</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"train은 학습, val은 선택, test는 최종 보고(한 번)." 나눈 크기의 합은 원본 수와 같아야 해요. 5,000 + 1,000 + 54,000 = 60,000.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — best epoch을 고를 때 쓰는 데이터는 train, val, test 중 무엇인가요?</summary>
+<p>val이에요. test는 고르는 데 쓰면 안 되고, train은 이미 답을 보고 배운 데이터라 고르는 기준이 될 수 없어요.</p></details>
+
+<h3>Q2. make_loaders()는 왜 함수로 만들어요? return을 빼먹으면요?</h3>
+<p><b>답.</b> train loader와 val loader를 한 번에 만들어 돌려주려고요. return이 없으면 함수가 아무것도 돌려주지 않아서(None) 받는 쪽에서 에러가 나요.</p>
+<p><code>def</code>는 "함수를 정의한다"는 뜻이에요. 함수는 이름 붙인 작업 묶음이고, 부를 때마다 안의 코드가 실행돼요. <code>return</code>은 "이 값을 바깥으로 돌려줘라"예요. <code>seed=42</code>처럼 <code>=</code>가 붙은 인자는 안 주면 쓰는 기본값이에요.</p>
+<p>함수로 만든 이유는 공정한 비교 때문이에요. 부를 때마다 seed 42짜리 새 Generator가 만들어져서, MLP와 Linear가 <b>같은 batch 순서</b>로 학습을 시작해요. 그래야 결과 차이를 모델 탓으로 볼 수 있어요.</p>
+<div class="code">def make_loaders(seed=42, batch_size=64):
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True,
+                              drop_last=False, generator=torch.Generator().manual_seed(seed))
+    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, drop_last=False)
+    return train_loader, val_loader
+
+train_loader, val_loader = make_loaders()</div>
+<table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>def make_loaders(seed=42, batch_size=64):</code></td><td>함수 이름과 인자. 아래 들여쓴 줄이 함수 몸통이에요</td></tr>
+  <tr><td><code>shuffle=True</code> (train)</td><td>epoch마다 순서를 섞어요. 학습은 섞어야 잘 돼요</td></tr>
+  <tr><td><code>shuffle=False</code> (val)</td><td>평가는 순서가 바뀌어도 결과가 같아서 섞을 필요가 없어요</td></tr>
+  <tr><td><code>return train_loader, val_loader</code></td><td>두 값을 쉼표로 묶어(튜플) 돌려줘요</td></tr>
+  <tr><td><code>train_loader, val_loader = make_loaders()</code></td><td>돌려받은 두 값을 왼쪽 두 이름에 차례로 나눠 담아요</td></tr>
+</table>
+<div class="box eg"><span class="t">비유</span>
+<p>자판기에 돈을 넣었는데 음료가 안 나오면(return 없음) 손에 든 게 없어요. 그 상태로 "음료 두 개를 양손에 나눠 들어라"라고 하면 할 수가 없죠. 그게 에러예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>빈칸이 함수 마지막 줄이면 <code>return train_loader, val_loader</code>. train만 <code>shuffle=True</code>. 교수님이 11/30에 "return 빼먹으면 아무것도 못 받는다, 중요"라고 짚었어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — val_loader의 shuffle은 True, False 중 무엇인가요?</summary>
+<p>False예요. 평가 결과는 순서와 상관없어서 섞지 않아요.</p></details>
+
+<h3>Q3. 첫 batch의 shape은 뭐고, batch는 몇 개예요? <span class="st">★★★</span></h3>
+<p><b>답.</b> 입력은 <code>(64, 1, 28, 28)</code>, 정답은 <code>(64,)</code>예요. batch 수는 train 79개, val 16개예요.</p>
+<p><code>next(iter(train_loader))</code>는 loader에서 첫 batch 하나만 꺼내는 코드예요. 입력 모양은 (B, C, H, W) 순서라서 batch 64장, 흑백이라 채널 1, 세로 28, 가로 28이에요. 정답은 64장 각각의 숫자 하나라서 <code>(64,)</code>이고 자료형은 정수(<code>torch.int64</code>)예요.</p>
+<p>batch 수는 "장 수 ÷ 64를 올림"이에요. drop_last=False라 남은 자투리도 한 batch로 쳐요.</p>
+<div class="code">x_batch, y_batch = next(iter(train_loader))
+print(tuple(x_batch.shape))
+print(tuple(y_batch.shape))
+print(y_batch.dtype)
+print(len(train_loader), len(val_loader))</div>
+<div class="code">(64, 1, 28, 28)
+(64,)
+torch.int64
+79 16</div>
+<table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>next(iter(train_loader))</code></td><td>첫 batch 하나를 꺼내요. (입력, 정답) 두 개가 나와요</td></tr>
+  <tr><td><code>tuple(x_batch.shape)</code></td><td>모양을 괄호 숫자로 보여 줘요</td></tr>
+  <tr><td><code>len(train_loader)</code></td><td>한 epoch 동안 나오는 batch 개수예요</td></tr>
+</table>
+<p>손풀이는 이렇게 해요.</p>
+<table>
+  <tr><th>데이터</th><th>공식</th><th>대입</th><th>답 (마지막 batch)</th></tr>
+  <tr><td>train</td><td>⌈N ÷ B⌉</td><td>5,000 ÷ 64 = 78.1 → 올림</td><td><b>79</b> (5,000 − 64×78 = 8장)</td></tr>
+  <tr><td>val</td><td>⌈N ÷ B⌉</td><td>1,000 ÷ 64 = 15.6 → 올림</td><td><b>16</b> (1,000 − 64×15 = 40장)</td></tr>
+  <tr><td>test</td><td>⌈N ÷ B⌉</td><td>10,000 ÷ 64 = 156.25 → 올림</td><td><b>157</b> (16장)</td></tr>
+</table>
+<div class="box eg"><span class="t">비유</span>
+<p>사과 5,000개를 64개들이 상자에 담으면 꽉 찬 상자 78개와 8개만 든 상자 1개가 나와요. 상자는 모두 79개예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>batch 수 = 올림(N ÷ B). 마지막 batch = N − B × (개수 − 1). 교수님이 "셰입, 특히 셰입이 중요해요"라고 했어요. 입력은 4칸 (64, 1, 28, 28), 정답은 1칸 (64,)로 외우세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 3,000장을 batch 64로 나누면 batch는 몇 개이고 마지막 batch는 몇 장인가요?</summary>
+<p>47개, 마지막 56장이에요. 3,000 ÷ 64 = 46.9 → 올림 47. 3,000 − 64×46 = 56.</p></details>
+
+<h3>Q4. 파라미터 수는 어떻게 세요? Linear는 왜 7,850개예요? <span class="st">★★★</span></h3>
+<p><b>답.</b> <code>sum(p.numel() for p in model.parameters())</code>로 세요. <code>nn.Linear(784, 10)</code>은 weight 784×10 = 7,840개에 bias 10개를 더해 7,850개예요.</p>
+<p>파라미터(parameter)는 학습하면서 바뀌는 숫자예요. weight(가중치)와 bias(편향)가 여기에 들어가요. <code>p.numel()</code>은 텐서 안 숫자 개수(number of elements)예요.</p>
+<p>그 한 줄은 "모델의 파라미터 묶음을 하나씩 꺼내(<code>for p in ...</code>) 개수를 세고 전부 더해라(<code>sum</code>)"라는 뜻이에요. 교수님은 "거의 공식처럼 쓰이는 코드"라고 했어요.</p>
+<p>주의할 점은 weight의 모양이에요. <code>nn.Linear(784, 10)</code>은 (입력, 출력) 순서로 만들지만 weight shape은 <b>(10, 784)</b>로 거꾸로예요.</p>
+<div class="code">class LinearClassifier(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.flatten = nn.Flatten()
+        self.fc = nn.Linear(28 * 28, 10)
+
+model = LinearClassifier()
+for name, p in model.named_parameters():
+    print(name, tuple(p.shape), p.numel())
+print(sum(p.numel() for p in model.parameters()))</div>
+<div class="code">fc.weight (10, 784) 7840
+fc.bias (10,) 10
+7850</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>class LinearClassifier(nn.Module):</code></td><td>모델 설계도(클래스)를 만들어요. nn.Module을 물려받아요</td></tr>
+  <tr><td><code>self.flatten = nn.Flatten()</code></td><td>(1, 28, 28) 그림을 784칸 한 줄로 펴는 층. <code>self.</code>는 "이 모델 자신의"라는 뜻이에요</td></tr>
+  <tr><td><code>self.fc = nn.Linear(28 * 28, 10)</code></td><td>784개를 받아 10개 점수를 내는 층</td></tr>
+  <tr><td><code>named_parameters()</code></td><td>파라미터를 (이름, 값) 짝으로 하나씩 꺼내요</td></tr>
+</table>
+<p>손풀이는 세 줄이에요.</p>
+<div class="code">공식   in × out + out
+대입   784 × 10 + 10 = 7,840 + 10
+답     7,850</div>
+<div class="box eg"><span class="t">비유</span>
+<p>784개의 재료와 10개의 요리를 잇는 연결선이 7,840개, 요리마다 기본 간 맞추기(bias)가 1개씩 10개예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>Linear(in, out) → weight (out, in), bias (out,), 개수 in×out + out. bias를 빼먹은 7,840이 오답 선택지로 잘 나와요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — nn.Linear(784, 256)의 파라미터 수는?</summary>
+<p>784 × 256 + 256 = 200,704 + 256 = 200,960개예요.</p></details>
+
+<h3>Q5. MLP는 왜 101,770개예요? named_parameters에 Flatten이 안 나오는 이유는요?</h3>
+<p><b>답.</b> fc1(784→128) 100,480개 + fc2(128→10) 1,290개 = 101,770개예요. Flatten과 ReLU는 파라미터가 0개라 목록에 이름이 안 나와요.</p>
+<p>MLP(다층 퍼셉트론)는 Linear 두 개 사이에 ReLU를 끼운 모델이에요. 숫자 대부분이 첫 층 weight(128×784 = 100,352)에 몰려 있어요. Linear의 약 13배(101,770 ÷ 7,850 ≈ 12.96)예요.</p>
+<p>Flatten은 모양만 바꾸고 ReLU는 음수를 0으로 바꿀 뿐이라 배울 숫자가 없어요. 그래서 <code>self.relu</code> 하나를 여러 번 써도 괜찮아요. 반대로 Linear는 weight가 있어서 층마다 따로 만들어야 해요.</p>
+<div class="code">class MLPClassifier(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.flatten = nn.Flatten()
+        self.fc1 = nn.Linear(784, 128)
+        self.relu = nn.ReLU()
+        self.fc2 = nn.Linear(128, 10)
+
+for name, p in MLPClassifier().named_parameters():
+    print(name, tuple(p.shape), p.numel())</div>
+<div class="code">fc1.weight (128, 784) 100352
+fc1.bias (128,) 128
+fc2.weight (10, 128) 1280
+fc2.bias (10,) 10</div>
+<table>
+  <tr><th>층</th><th>공식 → 대입</th><th>답</th></tr>
+  <tr><td>fc1</td><td>784 × 128 + 128</td><td>100,480</td></tr>
+  <tr><td>fc2</td><td>128 × 10 + 10</td><td>1,290</td></tr>
+  <tr><td>flatten, relu</td><td>배울 숫자 없음</td><td>0</td></tr>
+  <tr><td><b>합계</b></td><td>100,480 + 1,290</td><td><b>101,770</b></td></tr>
+</table>
+<div class="box eg"><span class="t">비유</span>
+<p>Flatten은 접힌 종이를 펴는 일, ReLU는 마이너스 점수를 0점으로 바꾸는 규칙이에요. 둘 다 "외울 숫자"가 없으니 명단(named_parameters)에 이름이 없어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"named_parameters 출력에 없는 것은?" → flatten, relu. "파라미터가 많을수록 성능이 좋다" → 틀림(실습1에서 Linear가 더 잘 나왔어요, Q11).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — MLP의 named_parameters는 몇 줄을 찍나요?</summary>
+<p>4줄이에요. fc1.weight, fc1.bias, fc2.weight, fc2.bias.</p></details>
+
+<h3>Q6. best 모델은 어떻게 골라요? best_accuracy를 왜 -1.0으로 시작해요? <span class="st">★★★</span></h3>
+<p><b>답.</b> 매 epoch 끝에 val 정확도를 재서 지금까지 최고보다 <b>클 때만(&gt;)</b> 가중치를 저장해요. -1.0으로 시작하면 첫 epoch은 무조건 저장돼요.</p>
+<p>정확도는 0과 1 사이 값이라 무조건 -1보다 커요. 그래서 첫 epoch은 반드시 저장되고, 그다음부터는 기록을 깰 때만 덮어써요. 비교 대상은 train 정확도가 아니라 <b>val 정확도</b>예요. 교수님이 "요게 중요해요"라고 짚은 부분이에요.</p>
+<p><code>&gt;</code>는 "엄격히 클 때만 참"이에요. 같은 값이 다시 나오면 거짓이라 저장하지 않아요. 그래서 <b>동점이면 먼저 나온 epoch이 남아요.</b></p>
+<div class="code">best_accuracy = -1.0
+best_epoch = 0
+for epoch in range(1, epochs + 1):
+    train_loss, train_accuracy = train_one_epoch(model, train_loader, criterion, optimizer, device)
+    val_loss, val_accuracy = evaluate(model, val_loader, criterion, device)
+    improved = val_accuracy &gt; best_accuracy
+    if improved:
+        best_accuracy = val_accuracy
+        best_epoch = epoch
+        torch.save(model.state_dict(), checkpoint_path)
+    mark = " ← best 저장" if improved else ""</div>
+<table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>for epoch in range(1, epochs + 1):</code></td><td>for는 반복이에요. epochs가 20이면 epoch에 1, 2, …, 20이 차례로 들어가요(끝 숫자 21은 안 들어가요)</td></tr>
+  <tr><td><code>train_one_epoch(...)</code></td><td>한 epoch 학습. 가중치가 바뀌어요</td></tr>
+  <tr><td><code>evaluate(model, val_loader, ...)</code></td><td>val로 채점만 해요. 가중치는 안 바뀌어요</td></tr>
+  <tr><td><code>improved = val_accuracy &gt; best_accuracy</code></td><td>기록을 깼는지 True/False로 담아요</td></tr>
+  <tr><td><code>if improved:</code></td><td>참일 때만 아래 들여쓴 네 줄을 실행해요</td></tr>
+  <tr><td><code>torch.save(model.state_dict(), checkpoint_path)</code></td><td>지금 가중치를 파일로 저장(덮어쓰기)해요</td></tr>
+  <tr><td><code>mark = " ← best 저장" if improved else ""</code></td><td>한 줄 if. 참이면 앞 글자, 거짓이면 빈 글자를 담아 로그 끝에 붙여요</td></tr>
+</table>
+<p>손으로 따라가 볼게요. val 정확도가 0.70, 0.75, 0.75, 0.74, 0.75로 나왔어요.</p>
+<table>
+  <tr><th>epoch</th><th>val</th><th>비교</th><th>저장?</th><th>best_epoch</th></tr>
+  <tr><td>1</td><td>0.70</td><td>0.70 &gt; -1.0</td><td>O</td><td>1</td></tr>
+  <tr><td>2</td><td>0.75</td><td>0.75 &gt; 0.70</td><td>O</td><td>2</td></tr>
+  <tr><td>3</td><td>0.75</td><td>0.75 &gt; 0.75 거짓</td><td>X</td><td>2</td></tr>
+  <tr><td>4</td><td>0.74</td><td>거짓</td><td>X</td><td>2</td></tr>
+  <tr><td>5</td><td>0.75</td><td>거짓</td><td>X</td><td>2</td></tr>
+</table>
+<p>답은 best_epoch 2, 저장 2번이에요(torch 코드로 확인). 만약 <code>&gt;=</code>였다면 동점 때마다 덮어써서 best_epoch 5, 저장 4번이 돼요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>높이뛰기 최고 기록판이에요. 기록을 <b>넘어야</b> 판을 고쳐 써요. 같은 높이를 다시 뛰면 판은 그대로라서 먼저 세운 사람 이름이 남아요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>빈칸 단골 네 개는 <code>-1.0</code>, <code>&gt;</code>, <code>val_accuracy</code>, <code>model.state_dict()</code>예요. 표를 그려 epoch마다 "최고 기록, 저장 O/X"만 적으면 틀리지 않아요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — val이 0.62, 0.70, 0.70, 0.68, 0.71, 0.71, 0.65면 best_epoch은?</summary>
+<p>5예요. 0.71이 처음 나온 epoch 5에서 저장되고, epoch 6의 0.71은 동점이라 저장되지 않아요. 저장은 1, 2, 5번째 epoch으로 3번이에요.</p></details>
+
+<h3>Q7. 학습 로그는 어떻게 읽어요? "← best 저장"은 뭐예요?</h3>
+<p><b>답.</b> 그 epoch에 기록을 깨서 파일을 새로 저장했다는 표시예요. <b>마지막으로 표시가 붙은 epoch이 best epoch</b>이에요.</p>
+<p>아래는 Week06 노트북의 MLP 20 epoch 실제 출력이에요. 표시가 붙은 epoch은 1, 2, 4, 5, 6, 8, 12, 15예요. 마지막 표시가 15라서 best_epoch = 15, val 정확도 82.80%예요.</p>
+<div class="code">[MLP] Epoch  1/20: train loss=1.5416, train acc=52.38%, val loss=1.1081, val acc=54.30% ← best 저장
+[MLP] Epoch  2/20: train loss=0.9205, train acc=67.08%, val loss=1.0101, val acc=63.50% ← best 저장
+[MLP] Epoch  3/20: train loss=0.7859, train acc=71.32%, val loss=1.0880, val acc=63.20%
+[MLP] Epoch  4/20: train loss=0.7129, train acc=75.00%, val loss=0.7840, val acc=71.30% ← best 저장
+[MLP] Epoch  5/20: train loss=0.6616, train acc=76.36%, val loss=0.6981, val acc=74.20% ← best 저장
+[MLP] Epoch  6/20: train loss=0.6239, train acc=77.88%, val loss=0.7469, val acc=74.30% ← best 저장
+[MLP] Epoch  7/20: train loss=0.5916, train acc=78.70%, val loss=1.1095, val acc=68.00%
+[MLP] Epoch  8/20: train loss=0.5686, train acc=79.84%, val loss=0.6670, val acc=78.00% ← best 저장
+...
+[MLP] Epoch 12/20: train loss=0.5118, train acc=81.92%, val loss=0.5692, val acc=80.10% ← best 저장
+...
+[MLP] Epoch 15/20: train loss=0.4722, train acc=83.40%, val loss=0.5211, val acc=82.80% ← best 저장
+[MLP] Epoch 16/20: train loss=0.4662, train acc=82.84%, val loss=0.6165, val acc=78.40%
+...
+[MLP] Epoch 20/20: train loss=0.4344, train acc=84.96%, val loss=1.4358, val acc=67.80%</div>
+<table>
+  <tr><th style="width:38%">로그 부분</th><th>무슨 뜻</th></tr>
+  <tr><td><code>Epoch 15/20</code></td><td>20번 중 15번째 epoch</td></tr>
+  <tr><td><code>val acc=82.80%</code></td><td>f-string의 <code>:.2%</code>가 0.828을 백분율 소수 둘째 자리로 바꿔 찍은 것</td></tr>
+  <tr><td><code>← best 저장</code></td><td>이번에 기록을 깨서 best.pt를 덮어썼다는 뜻</td></tr>
+</table>
+<p>눈여겨볼 점은 마지막 epoch이에요. 20 epoch의 val은 67.80%로 best(82.80%)보다 15.0%p나 낮아요. train 정확도는 꾸준히 오르는데 val은 오르내려요. 그래서 "마지막 epoch이 제일 좋다"는 보장이 없고, 최고 순간을 저장해 두는 거예요.</p>
+<p>참고로 Week06 슬라이드는 MLP best를 82.90%로 적었지만 실행된 노트북 출력은 82.80%예요. 이 사이트는 노트북 숫자를 따라요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>시험 공부를 오래 하면 어느 순간부터 문제집 답만 외워서 모의고사 점수가 오히려 떨어질 수 있어요. 그래서 모의고사 최고점 날의 상태를 기억해 두는 거예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>로그 문제는 "← best 저장"이 붙은 <b>마지막</b> 줄을 찾으세요. 그 epoch이 best, 그 줄의 val acc가 best 정확도예요. MLP는 15 epoch, 82.80%, 마지막 epoch 67.80%.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 위 MLP 학습에서 파일은 모두 몇 번 저장(덮어쓰기)됐나요?</summary>
+<p>8번이에요. 1, 2, 4, 5, 6, 8, 12, 15 epoch.</p></details>
+
+<h3>Q8. 첫 epoch에 val loss가 train loss보다 낮게 나와요. 버그 아니에요?</h3>
+<p><b>답.</b> 버그가 아니에요. train loss는 epoch 도중 바뀌는 가중치로 잰 평균이고, val loss는 epoch이 다 끝난 가중치로 재기 때문이에요.</p>
+<p>위 로그 1 epoch에서 train loss는 1.5416, val loss는 1.1081이에요. train loss는 batch 79개를 지나며 잰 loss의 평균이에요. 앞쪽 batch는 거의 무작위 가중치일 때 잰 거라 loss가 커요. 그 큰 값이 평균에 섞여요.</p>
+<p>val loss는 79번 업데이트가 다 끝난 뒤에 재요. 그래서 특히 첫 epoch에는 val 쪽이 더 좋게 나오기 쉬워요. 교수님도 "특히 첫 epoch에서는 얘가 성능이 좀 더 좋아요"라고 설명했어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>하루 종일 연습한 줄넘기 횟수의 평균(아침의 서툰 기록 포함)과, 저녁에 연습이 다 끝난 뒤 한 번 잰 기록을 비교하는 것과 같아요. 저녁 기록이 더 좋은 게 자연스러워요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"val loss가 train loss보다 낮으면 반드시 코드 버그다" → 틀림. 이유 한 줄은 "train은 학습 중 평균, val은 epoch 끝난 가중치로 측정".</p>
+</div>
+<details class="check"><summary>잠깐 확인 — evaluate 안에서 가중치가 바뀌나요?</summary>
+<p>안 바뀌어요. evaluate에는 zero_grad, backward, step 세 줄이 없어요. 채점만 해요.</p></details>
+
+<h3>Q9. 저장한 가중치는 어떻게 다시 불러와요? 왜 같은 클래스가 필요해요? <span class="st">★★</span></h3>
+<p><b>답.</b> 같은 클래스로 빈 모델("껍데기")을 먼저 만들고, 거기에 <code>load_state_dict</code>로 저장한 숫자를 채워 넣어요. state_dict에는 숫자만 있고 구조는 없기 때문이에요.</p>
+<p><code>state_dict()</code>는 가중치를 이름별로 담은 사전(dict)이에요. 사전은 "이름표 → 값" 짝을 모은 자료예요. MLP라면 <code>fc1.weight</code>, <code>fc1.bias</code>, <code>fc2.weight</code>, <code>fc2.bias</code> 네 이름이 들어 있어요.</p>
+<p>이름이나 모양이 안 맞으면 에러가 나요. 예를 들어 Linear로 학습한 파일(<code>fc.weight</code>)을 MLPClassifier에 넣으면 "fc1.weight가 없다"는 <code>RuntimeError</code>가 나요(torch로 확인). 교수님 말로는 "구조가 안 맞으면 당연히 에러가 나는 거죠".</p>
+<div class="code">best_model = MLPClassifier().to(device)
+best_model.load_state_dict(
+    torch.load("best.pt", map_location=device, weights_only=True)
+)
+best_model.eval()</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>MLPClassifier().to(device)</code></td><td>같은 클래스로 새 모델(껍데기)을 만들어 장치에 올려요</td></tr>
+  <tr><td><code>torch.load("best.pt", ...)</code></td><td>파일에서 가중치 사전을 읽어요</td></tr>
+  <tr><td><code>load_state_dict(...)</code></td><td>읽은 숫자를 껍데기의 같은 이름 자리에 덮어써요</td></tr>
+  <tr><td><code>best_model.eval()</code></td><td>평가 모드로 바꿔요</td></tr>
+</table>
+<p>하나 더 조심할 게 있어요. 학습이 끝난 <code>model</code> 변수에는 <b>마지막(20) epoch</b> 가중치가 들어 있어요. 15 epoch 가중치는 파일과, 그 파일을 불러온 <code>best_model</code>에만 있어요. test는 <code>best_model</code>로 해요.</p>
+<div class="box eg"><span class="t">비유 — 교수님의 "껍데기"</span>
+<p>레시피 카드(state_dict)에는 "설탕 3g, 소금 1g"처럼 숫자만 적혀 있어요. 어떤 냄비에 어떤 순서로 넣을지(구조)는 카드에 없어요. 그래서 같은 냄비 세트(같은 클래스)를 먼저 꺼내 놓고 카드의 숫자를 따라야 해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>순서는 ① 같은 클래스로 모델 생성 ② <code>load_state_dict(torch.load(path))</code> ③ <code>eval()</code>. "학습이 끝난 model 변수에 best 가중치가 들어 있다" → 틀림.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — LinearClassifier로 저장한 파일을 MLPClassifier에 불러오면?</summary>
+<p>RuntimeError가 나요. 이름(fc 대 fc1, fc2)과 모양이 맞지 않아요.</p></details>
+
+<h3>Q10. test는 왜 딱 한 번만 해요? <span class="st">★★★</span></h3>
+<p><b>답.</b> test로 모델을 고르면 test가 선택에 쓰인 셈이라, 최종 점수가 실제보다 좋게(낙관적으로) 보이기 때문이에요. 교수님 말 그대로 "테스트는 모델 선택에 관여하면 안 돼요".</p>
+<p>순서는 ① train으로 학습 ② val로 best 고르기 ③ 고른 모델로 test 한 번이에요. 두 모델의 test 점수를 보고 높은 쪽을 고르면 test가 val 역할을 해 버려요. 그러면 "처음 보는 데이터에서의 실력"을 잴 데이터가 남지 않아요.</p>
+<p>11/16에도 교수님이 같은 말을 했어요. "모델링의 파이프라인이기 때문에 이건 알고 있어야 됩니다". val 정확도와 test 정확도가 다른 건 정상이에요. MLP는 val 82.80%, test 80.58%예요.</p>
+<div class="code">① 학습        train 5,000   → 가중치 업데이트
+② 선택        val 1,000     → best epoch / best 모델 고르기
+③ 최종 보고   test 10,000   → 고른 모델로 딱 한 번 평가</div>
+<div class="box eg"><span class="t">비유</span>
+<p>수능 문제를 미리 보고 공부 방법을 고른 뒤 그 수능 점수를 "내 실력"이라고 하면 반칙이에요. 모의고사(val)로 고르고, 수능(test)은 마지막에 한 번만 봐요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"test 정확도가 가장 높은 모델을 최종 모델로 고른다" → 틀림. "test로 고르면 성능을 실제보다 낮게 추정한다" → 틀림(높게, 낙관적으로예요).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — MLP best 모델의 test 정확도는?</summary>
+<p>80.58%예요(test loss 0.5511, 10,000장).</p></details>
+
+<h3>Q11. 실습1(Linear 30 epoch)은 뭘 바꾸고, 결과는 어땠어요?</h3>
+<p><b>답.</b> 모델 클래스, epoch 수(30), 저장 파일 이름 세 군데를 바꿔요. 결과는 best 24 epoch, val 83.60%, test 82.11%예요.</p>
+<p>파일 이름(<code>"best_linear.pt"</code>)을 안 바꾸면 MLP 결과 파일을 덮어써요. 복원 셀의 클래스도 <code>LinearClassifier()</code>로 바꿔야 Q9의 에러가 안 나요.</p>
+<p>로그에서 "← best 저장"이 붙은 epoch은 1, 2, 3, 4, 5, 10, 12, 18, 23, 24예요. 12와 16 epoch이 둘 다 81.90%인데 16에는 표시가 없어요. <code>&gt;</code>라서 동점은 먼저 것이 남은 실제 예예요.</p>
+<table>
+  <tr><th>항목</th><th>MLP</th><th>Linear (실습1)</th></tr>
+  <tr><td>파라미터 수</td><td>101,770</td><td>7,850</td></tr>
+  <tr><td>epochs</td><td>20</td><td>30</td></tr>
+  <tr><td>best epoch</td><td>15</td><td>24</td></tr>
+  <tr><td>best val acc</td><td>82.80%</td><td>83.60%</td></tr>
+  <tr><td>마지막 epoch val acc</td><td>67.80%</td><td>82.50%</td></tr>
+  <tr><td>test acc</td><td>80.58%</td><td>82.11%</td></tr>
+</table>
+<p>녹취에는 "80 12"로 들렸지만 노트북 출력은 82.11%예요. 교수님 결론은 "파라미터가 더 적은데도 굉장히 더 잘 나왔죠. 성능이 비슷할 때는 파라미터가 적은 걸 쓰는 게 좋죠"였어요. 둘 중 고르는 기준은 test가 아니라 val(83.60% 대 82.80%)이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>재료가 13배 많은 요리가 꼭 더 맛있지는 않아요. 맛이 비슷하면 재료가 적은 쪽이 싸고 빨라요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>실습1 숫자는 "24 · 83.60 · 82.11", MLP는 "15 · 82.80 · 80.58"로 묶어 외우세요. 바꿀 곳 세 군데는 모델 클래스, epochs, 파일 이름.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 실습1에서 16 epoch(81.90%)에 저장되지 않은 이유는?</summary>
+<p>12 epoch에 이미 81.90%가 기록돼 있었고, 비교가 <code>&gt;</code>라 같은 값은 저장하지 않기 때문이에요.</p></details>
+
+<h3>Q12. 그럼 Linear가 MLP보다 좋은 모델이에요? (12/7 수업)</h3>
+<p><b>답.</b> 그렇게 단정할 수 없어요. epoch 수가 30과 20으로 달라서 공정한 비교가 아니에요. 20 epoch까지만 보면 Linear best는 18 epoch의 82.40%로 MLP(82.80%)보다 낮아요.</p>
+<p>교수님은 12/7에 실습1 풀이를 다시 보며 이 점을 짚었어요. 조건을 같게(20 epoch) 맞추면 "공정하게 비교해 보면 MLP가 살짝 더 낫다"는 거예요. 녹취에는 "80 4"로 들렸지만 노트북 출력은 82.40%예요.</p>
+<p>그런데 그 20 epoch짜리 Linear는 test를 해 볼 수 없어요. 30 epoch 학습을 하면서 18 epoch에 저장한 파일이 23, 24 epoch 가중치로 <b>덮어쓰기</b>됐기 때문이에요. 파일은 하나뿐이고 기록을 깰 때마다 새로 써요.</p>
+<table>
+  <tr><th>비교 조건</th><th>MLP best val</th><th>Linear best val</th><th>더 나은 쪽</th></tr>
+  <tr><td>각자 다른 epoch (20 대 30)</td><td>82.80% (15)</td><td>83.60% (24)</td><td>공정하지 않음</td></tr>
+  <tr><td>둘 다 20 epoch</td><td>82.80% (15)</td><td>82.40% (18)</td><td>MLP가 살짝 위</td></tr>
+</table>
+<div class="box eg"><span class="t">비유</span>
+<p>한 사람은 20일, 한 사람은 30일 연습시키고 누가 잘하는지 비교하면 불공평해요. 같은 20일로 맞춰야 실력 차이를 말할 수 있어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"두 모델을 비교할 때는 epoch 수 같은 조건을 같게 해야 한다." "best 파일은 더 좋은 값이 나올 때마다 덮어쓴다." 이 두 문장이 12/7의 요점이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 30 epoch Linear 학습이 끝난 뒤 best_linear.pt에는 몇 epoch 가중치가 들어 있나요?</summary>
+<p>24 epoch이에요. 18 epoch 때 저장한 것은 23, 24 epoch에 덮어써져 사라졌어요.</p></details>
+
+<h3>Q13. 정확도 99%면 무조건 좋은 모델이에요?</h3>
+<p><b>답.</b> 아니에요. 정답이 한쪽으로 치우친 데이터에서는 다 한쪽으로 찍어도 정확도가 높게 나와요.</p>
+<p>정확도(accuracy)는 맞힌 수 ÷ 전체 수예요. 교수님 예시는 정답이 0인 것이 990개, 1인 것이 10개인 데이터였어요. 모델이 전부 0이라고 찍으면 990 ÷ 1,000 = 99%가 나와요. 그런데 정작 찾아야 할 1은 하나도 못 맞혔어요.</p>
+<p>이럴 때는 average precision, AUROC 같은 다른 지표를 쓴다고 했어요(이름만 알면 돼요). FashionMNIST는 10종류가 고르게 들어 있어서 정확도를 그대로 써요.</p>
+<div class="code">정답: 0이 990개, 1이 10개 (총 1,000개)
+모델: 전부 0이라고 찍음
+accuracy = 990 / 1,000 = 0.99 → 99%</div>
+<div class="box eg"><span class="t">비유</span>
+<p>100명 중 1명만 병에 걸리는 검사에서 "모두 건강함"이라고만 말하는 검사기도 99% 맞혀요. 하지만 환자는 한 명도 못 찾으니 쓸모없어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"클래스가 불균형하면 정확도만으로는 모델을 판단하기 어렵다" → 맞음. 계산은 맞힌 수 ÷ 전체 수.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 위 예에서 모델이 1을 맞힌 개수는?</summary>
+<p>0개예요. 전부 0으로 찍었으니까요.</p></details>
+
+<div class="box tip"><span class="t">이 장 3줄 요약</span><ul>
+<li>매 epoch val 정확도가 지금까지 최고보다 <b>클 때만(&gt;)</b> state_dict를 저장해요. 시작값 -1.0, 동점은 먼저 것 유지. MLP는 15 epoch 82.80%, 마지막은 67.80%.</li>
+<li>불러올 땐 같은 클래스 껍데기부터 만들고 <code>load_state_dict</code>. test는 다 고른 뒤 한 번만(MLP 80.58%, Linear 82.11%). test로 고르면 안 돼요.</li>
+<li>숫자 묶음: batch 79/16, Linear 7,850, MLP 101,770(100,480 + 1,290), 실습1 24 · 83.60 · 82.11, 20 epoch로 맞추면 Linear 82.40% &lt; MLP 82.80%.</li>
+</ul></div>

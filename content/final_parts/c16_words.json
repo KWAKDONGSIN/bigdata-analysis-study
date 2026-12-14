@@ -1,0 +1,94 @@
+[
+ {
+  "term": "named_parameters",
+  "aka": [
+   "named_parameters()"
+  ],
+  "en": "Named parameters",
+  "easy": "모델의 weight·bias를 (이름, 텐서) 짝으로 끝까지 다 보여 줘요. 파라미터 없는 층은 안 나와요. 이름 예시는 conv1.weight, features.0.weight예요."
+ },
+ {
+  "term": "features·classifier",
+  "aka": [
+   "특징 추출부",
+   "분류기"
+  ],
+  "en": "Feature extractor / Classifier",
+  "easy": "모델을 Sequential 두 덩어리로 묶을 때 붙인 이름이에요. features는 Conv 블록들, classifier는 Flatten·Dropout·Linear예요."
+ },
+ {
+  "term": "과소적합",
+  "aka": [
+   "underfitting",
+   "언더피팅"
+  ],
+  "en": "Underfitting",
+  "easy": "train과 val이 둘 다 낮고 차이도 작은 상태예요. 모델이 너무 단순하거나 덜 배운 거라 모델 키우기·lr 올리기로 처방해요."
+ },
+ {
+  "term": "generalization gap",
+  "aka": [
+   "gap",
+   "일반화 간격"
+  ],
+  "en": "Generalization gap",
+  "easy": "train 성능과 val 성능의 차이예요. 크면 과적합 신호예요. 절대 기준은 없어요."
+ },
+ {
+  "term": "ablation",
+  "aka": [
+   "어블레이션",
+   "하나만 바꿔 보기"
+  ],
+  "en": "Ablation",
+  "easy": "나머지는 그대로 두고 한 가지만 바꿔서 무엇이 성능을 바꿨는지 확인하는 실험이에요."
+ },
+ {
+  "term": "augmentation",
+  "aka": [
+   "데이터 증강",
+   "data augmentation",
+   "RandomCrop",
+   "RandomHorizontalFlip"
+  ],
+  "en": "Data augmentation",
+  "easy": "학습 사진을 꺼낼 때마다 무작위로 자르거나 뒤집어 넣는 거예요. train에만 쓰고, 저장해 두는 게 아니라 꺼낼 때마다 적용되는 규칙이에요."
+ },
+ {
+  "term": "Normalize",
+  "aka": [
+   "transforms.Normalize",
+   "입력 정규화"
+  ],
+  "en": "Normalize",
+  "easy": "입력 사진의 채널마다 (값 − 평균) ÷ 표준편차를 하는 변환이에요. 평균·표준편차는 데이터셋에서 미리 구한 고정값이고 train·val·test 모두에 써요."
+ },
+ {
+  "term": "momentum",
+  "aka": [
+   "모멘텀",
+   "관성"
+  ],
+  "en": "Momentum",
+  "easy": "이전 이동 값에 0.9를 곱해 지금 gradient와 더한 방향으로 움직이는 SGD 옵션이에요. optimizer를 만들 때 momentum=0.9로 넣어요. 예시 0.9 × 3 + 1 = 3.7."
+ },
+ {
+  "term": "StepLR",
+  "aka": [
+   "scheduler",
+   "learning rate scheduler",
+   "scheduler.step()"
+  ],
+  "en": "Step learning rate scheduler",
+  "easy": "scheduler.step()이 step_size번 불릴 때마다 lr에 gamma를 곱해요. epoch 끝에 1번 불러요. StepLR(opt, 10, 0.1)이면 0.01 → 0.001."
+ },
+ {
+  "term": "confusion matrix",
+  "aka": [
+   "혼동 행렬",
+   "오차 행렬"
+  ],
+  "en": "Confusion matrix",
+  "easy": "행이 정답, 열이 예측인 표예요. 대각선이 맞힌 개수이고 class별 정확도는 대각선 ÷ 행 합이에요."
+ }
+]

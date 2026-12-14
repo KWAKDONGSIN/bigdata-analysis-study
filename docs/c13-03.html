@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q3. 첫 batch의 shape은 뭐고, batch는 몇 개예요? ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k3"><a href="index.html#c13">← 보드</a><span>Week06 — 가장 좋은 모델 고르고 test로 한 번 평가 · 3/14</span></div><h1>Q3. 첫 batch의 shape은 뭐고, batch는 몇 개예요? ★★★</h1>
+<p><b>답.</b> 입력은 <code>(64, 1, 28, 28)</code>, <a class="w" href="words.html#w101" data-w="101">정답</a>은 <code>(64,)</code>예요. <a class="w" href="words.html#w114" data-w="114">batch</a> 수는 train 79개, val 16개예요.</p>
+<p><code>next(iter(train_loader))</code>는 <a class="w" href="words.html#w122" data-w="122">loader</a>에서 첫 batch 하나만 꺼내는 코드예요. 입력 <a class="w" href="words.html#w35" data-w="35">모양</a>은 (B, C, H, W) 순서라서 batch 64장, 흑백이라 <a class="w" href="words.html#w172" data-w="172">채널</a> 1, 세로 28, 가로 28이에요. 정답은 64장 각각의 숫자 하나라서 <code>(64,)</code>이고 <a class="w" href="words.html#w36" data-w="36">자료형</a>은 정수(<code>torch.int64</code>)예요.</p>
+<p>batch 수는 "장 수 ÷ 64를 올림"이에요. <a class="w" href="words.html#w124" data-w="124">drop_last</a>=False라 남은 자투리도 한 batch로 쳐요.</p>
+<div class="code">x_batch, y_batch = next(iter(train_loader))
+print(tuple(x_batch.shape))
+print(tuple(y_batch.shape))
+print(y_batch.dtype)
+print(len(train_loader), len(val_loader))</div>
+<div class="code">(64, 1, 28, 28)
+(64,)
+torch.int64
+79 16</div>
+<div class="tw"><table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>next(iter(train_loader))</code></td><td>첫 batch 하나를 꺼내요. (입력, 정답) 두 개가 나와요</td></tr>
+  <tr><td><code>tuple(x_batch.shape)</code></td><td>모양을 괄호 숫자로 보여 줘요</td></tr>
+  <tr><td><code>len(train_loader)</code></td><td>한 <a class="w" href="words.html#w116" data-w="116">epoch</a> 동안 나오는 batch 개수예요</td></tr>
+</table></div>
+<p>손풀이는 이렇게 해요.</p>
+<div class="tw"><table>
+  <tr><th>데이터</th><th>공식</th><th>대입</th><th>답 (마지막 batch)</th></tr>
+  <tr><td>train</td><td>⌈N ÷ B⌉</td><td>5,000 ÷ 64 = 78.1 → 올림</td><td><b>79</b> (5,000 − 64×78 = 8장)</td></tr>
+  <tr><td>val</td><td>⌈N ÷ B⌉</td><td>1,000 ÷ 64 = 15.6 → 올림</td><td><b>16</b> (1,000 − 64×15 = 40장)</td></tr>
+  <tr><td>test</td><td>⌈N ÷ B⌉</td><td>10,000 ÷ 64 = 156.25 → 올림</td><td><b>157</b> (16장)</td></tr>
+</table></div>
+<div class="box eg"><span class="t">비유</span>
+<p>사과 5,000개를 64개들이 상자에 담으면 꽉 찬 상자 78개와 8개만 든 상자 1개가 나와요. 상자는 모두 79개예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>batch 수 = 올림(N ÷ B). 마지막 batch = N − B × (개수 − 1). 교수님이 "셰입, 특히 셰입이 중요해요"라고 했어요. 입력은 4칸 (64, 1, 28, 28), 정답은 1칸 (64,)로 외우세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 3,000장을 batch 64로 나누면 batch는 몇 개이고 마지막 batch는 몇 장인가요?</summary>
+<p>47개, 마지막 56장이에요. 3,000 ÷ 64 = 46.9 → 올림 47. 3,000 − 64×46 = 56.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q3. 첫 batch의 shape은 뭐고, batch는 몇 개예요? ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c13-04.html">다음 카드 → Q4. 파라미터 수는 어떻게 세요? Linear는 왜 7,850개예요? ★★★</a><div class="pn"><a href="c13-02.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c13"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week06 노트북 · 실습1풀이 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

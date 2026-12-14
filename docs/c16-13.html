@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q13. confusion matrix(혼동 행렬)는 어떻게 읽어요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k6"><a href="index.html#c16">← 보드</a><span>Week08 ① 성능 올리기 · 13/14</span></div><h1>Q13. confusion matrix(혼동 행렬)는 어떻게 읽어요?</h1>
+<p><b>답.</b> <b>행이 <a class="w" href="words.html#w101" data-w="101">정답</a>, 열이 예측</b>이에요. 대각선이 맞힌 개수이고, <a class="w" href="words.html#w17" data-w="17">class</a>별 <a class="w" href="words.html#w154" data-w="154">정확도</a>는 <b>대각선 값 ÷ 그 행의 합</b>이에요. 대각선 밖의 큰 숫자가 자주 헷갈리는 짝이에요.</p>
+<p>평균 정확도 56.80%만 보면 어느 class가 약한지 몰라요. 그래서 10 × 10 표로 펼쳐 봐요. test 2,000장의 대각선 합이 1,136이라 1,136 ÷ 2,000 = 56.80%로 test accuracy와 같아요.</p>
+<div class="code">cm = confusion_matrix(y_true, y_pred)          # (10, 10)
+class_acc = cm.diagonal() / cm.sum(axis=1)     # class별 accuracy</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>confusion_matrix(y_true, y_pred)</code></td><td>정답 목록과 예측 목록으로 10 × 10 표를 만들어요</td></tr>
+  <tr><td><code>cm.diagonal()</code></td><td>대각선 값 10개(class마다 맞힌 개수)</td></tr>
+  <tr><td><code>cm.sum(axis=1)</code></td><td>행마다 더하기 = class마다 정답 개수</td></tr>
+</table></div>
+<div class="tw"><table>
+  <tr><th>class</th><th>맞힌 수 ÷ 행 합</th><th>정확도</th></tr>
+  <tr><td><a class="w" href="words.html#w48" data-w="48">cat</a> (가장 낮음)</td><td>76 ÷ 198</td><td><b>38.38%</b></td></tr>
+  <tr><td>bird</td><td>92 ÷ 204</td><td>45.10%</td></tr>
+  <tr><td>dog</td><td>87 ÷ 187</td><td>46.52%</td></tr>
+  <tr><td>frog</td><td>142 ÷ 207</td><td>68.60%</td></tr>
+  <tr><td>ship (가장 높음)</td><td>127 ÷ 173</td><td><b>73.41%</b></td></tr>
+</table></div>
+<p>대각선 밖에서 가장 큰 칸은 <b>정답 cat → 예측 dog 49개</b>, 그다음 <b>정답 truck → 예측 automobile 41개</b>예요. 닮은 동물끼리, 닮은 차끼리 헷갈린 거예요. 하위 4개(cat·bird·dog·deer)가 모두 동물이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>반 성적표에서 평균만 보지 않고 과목별로 펼쳐 보면 "수학은 잘하는데 영어 듣기가 약하다"가 보여요. <a class="w" href="words.html#w189" data-w="189">confusion matrix</a>는 class별 성적표이자 "무엇을 무엇으로 착각했나" 오답 노트예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>class별 정확도는 <b>행</b>으로 나눠요(그 class 정답 중 맞힌 비율). 열로 나누는 건 다른 뜻이에요. "행 = 정답, 열 = 예측", "대각선 = 맞힌 개수"를 그대로 외우세요. class마다 test 장수가 달라서(173~214장) 맞힌 개수만으로 비교하면 안 돼요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 정답 dog 행의 합이 187이고 대각선이 87이면 dog 정확도는?</summary>
+<p>87 ÷ 187 ≈ 46.52%예요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q13. confusion matrix(혼동 행렬)는 어떻게 읽어요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c16-14.html">다음 카드 → 이 장 3줄 요약</a><div class="pn"><a href="c16-12.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c16"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week08_1 노트북 · Week08 PPT(1211) · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

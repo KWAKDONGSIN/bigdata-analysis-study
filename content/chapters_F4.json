@@ -1,0 +1,1 @@
+[{"id":"c17","title":"ResNet과 전이학습","sub":"F(x)+x 지름길, BasicBlock·TinyResNet·ResNet18 숫자, fc만 바꾸는 전이학습과 freeze 순서","groups":["f_resnet"],"srcs":"8주차 · Week08_2_ResNet_Transfer_Learning.ipynb · Week08 슬라이드(1211) · 12/14 녹취"}]

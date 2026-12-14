@@ -1,0 +1,12 @@
+[
+{"term":"FashionMNIST","aka":["패션 MNIST"],"en":"Fashion-MNIST","easy":"28×28 흑백 옷 사진 데이터예요. 클래스 10개(티셔츠, 바지, … 앵클부츠), train 60,000장, test 10,000장이에요. 받자마자 Dataset이라 바로 DataLoader에 넣어요."},
+{"term":"ToTensor","aka":["transforms.ToTensor()"],"en":"ToTensor","easy":"사진을 텐서로 바꾸는 변환이에요. (세로, 가로, 채널)·0~255를 (채널, 세로, 가로)·0~1 float32로 바꿔요. 흑백 28×28이면 (1, 28, 28)이에요."},
+{"term":"random_split","aka":["랜덤 분할"],"en":"random_split","easy":"Dataset을 겹치지 않게 정해진 개수로 나누는 함수예요. 길이 합이 전체 수와 같아야 하고, 돌려받는 덩어리 수는 길이 리스트 원소 수와 같아요."},
+{"term":"logits","aka":["로짓","클래스 점수"],"en":"Logits","easy":"확률로 바꾸기 전의 클래스별 점수예요. 음수일 수도 있고 합이 1도 아니에요. 분류 모델 출력은 (batch 크기, 클래스 수)예요."},
+{"term":"softmax","aka":["소프트맥스"],"en":"Softmax","easy":"점수(logits)를 양수이고 합이 1인 확률로 바꾸는 계산이에요. 크기 순서는 안 바뀌어요. CrossEntropyLoss가 안에서 해 주니 모델에 따로 넣지 않아요."},
+{"term":"argmax","aka":["argmax(dim=1)"],"en":"Argmax","easy":"가장 큰 값의 '위치(번호)'를 돌려줘요. logits.argmax(dim=1)은 행(사진)마다 가장 높은 점수의 클래스 번호를 골라 (B, C)를 (B,)로 만들어요."},
+{"term":"정확도","aka":["accuracy","어큐러시"],"en":"Accuracy","easy":"맞힌 수 ÷ 전체 수예요. (predictions == y).sum().item()으로 맞힌 수를 세요. 75.44%면 10,000장 중 7,544장을 맞혔다는 뜻이고, 10클래스를 찍으면 약 10%예요."},
+{"term":"sample 수 가중 평균","aka":["가중 평균 loss","loss.item() * n"],"en":"Sample-weighted average","easy":"batch 평균 loss에 그 batch의 sample 수를 곱해 합을 만든 뒤 전체 sample 수로 나누는 평균이에요. 마지막 batch가 작아도 공정한 epoch 평균이 나와요."},
+{"term":"train_one_epoch","aka":["학습 함수"],"en":"train_one_epoch","easy":"한 epoch 학습을 묶은 함수예요. model.train() 후 batch마다 zero_grad → forward → loss → backward → step을 하고 (평균 loss, accuracy)를 돌려줘요. 교수님이 '그냥 외우세요'라고 했어요."},
+{"term":"evaluate","aka":["평가 함수"],"en":"evaluate","easy":"평가를 묶은 함수예요. optimizer가 없고 zero_grad·backward·step 세 줄이 없어요. 대신 model.eval()과 with torch.no_grad():가 있어요. 가중치는 안 바뀌어요."}
+]

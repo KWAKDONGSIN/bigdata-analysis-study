@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q11. 실습1(Linear 30 epoch)은 뭘 바꾸고, 결과는 어땠어요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k3"><a href="index.html#c13">← 보드</a><span>Week06 — 가장 좋은 모델 고르고 test로 한 번 평가 · 11/14</span></div><h1>Q11. 실습1(Linear 30 epoch)은 뭘 바꾸고, 결과는 어땠어요?</h1>
+<p><b>답.</b> 모델 <a class="w" href="words.html#w17" data-w="17">클래스</a>, <a class="w" href="words.html#w116" data-w="116">epoch</a> 수(30), <a class="w" href="words.html#w161" data-w="161">저장</a> 파일 이름 세 군데를 바꿔요. 결과는 best 24 epoch, val 83.60%, test 82.11%예요.</p>
+<p>파일 이름(<code>"best_linear.pt"</code>)을 안 바꾸면 <a class="w" href="words.html#w80" data-w="80">MLP</a> 결과 파일을 덮어써요. 복원 셀의 클래스도 <code>LinearClassifier()</code>로 바꿔야 Q9의 <a class="w" href="words.html#w14" data-w="14">에러</a>가 안 나요.</p>
+<p>로그에서 "← best 저장"이 붙은 epoch은 1, 2, 3, 4, 5, 10, 12, 18, 23, 24예요. 12와 16 epoch이 둘 다 81.90%인데 16에는 표시가 없어요. <code>&gt;</code>라서 동점은 먼저 것이 남은 실제 예예요.</p>
+<div class="tw"><table>
+  <tr><th>항목</th><th>MLP</th><th>Linear (실습1)</th></tr>
+  <tr><td><a class="w" href="words.html#w7" data-w="7">파라미터</a> 수</td><td>101,770</td><td>7,850</td></tr>
+  <tr><td>epochs</td><td>20</td><td>30</td></tr>
+  <tr><td><a class="w" href="words.html#w162" data-w="162">best epoch</a></td><td>15</td><td>24</td></tr>
+  <tr><td>best val acc</td><td>82.80%</td><td>83.60%</td></tr>
+  <tr><td>마지막 epoch val acc</td><td>67.80%</td><td>82.50%</td></tr>
+  <tr><td>test acc</td><td>80.58%</td><td>82.11%</td></tr>
+</table></div>
+<p>녹취에는 "80 12"로 들렸지만 <a class="w" href="words.html#w16" data-w="16">노트북</a> 출력은 82.11%예요. 교수님 결론은 "파라미터가 더 적은데도 굉장히 더 잘 나왔죠. 성능이 비슷할 때는 파라미터가 적은 걸 쓰는 게 좋죠"였어요. 둘 중 고르는 기준은 test가 아니라 val(83.60% 대 82.80%)이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>재료가 13배 많은 요리가 꼭 더 맛있지는 않아요. 맛이 비슷하면 재료가 적은 쪽이 싸고 빨라요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>실습1 숫자는 "24 · 83.60 · 82.11", MLP는 "15 · 82.80 · 80.58"로 묶어 외우세요. 바꿀 곳 세 군데는 모델 클래스, epochs, 파일 이름.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 실습1에서 16 epoch(81.90%)에 저장되지 않은 이유는?</summary>
+<p>12 epoch에 이미 81.90%가 기록돼 있었고, 비교가 <code>&gt;</code>라 같은 값은 저장하지 않기 때문이에요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q11. 실습1(Linear 30 epoch)은 뭘 바꾸고, 결과는 어땠어요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c13-12.html">다음 카드 → Q12. 그럼 Linear가 MLP보다 좋은 모델이에요? (12/7 수업)</a><div class="pn"><a href="c13-10.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c13"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week06 노트북 · 실습1풀이 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q10. 과제2는 데이터를 어떻게 나누라고 했어요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k5"><a href="index.html#c15">← 보드</a><span>BatchNorm·Dropout·CIFAR10·과제2 · 10/15</span></div><h1>Q10. 과제2는 데이터를 어떻게 나누라고 했어요?</h1>
+<p><b>답.</b> <a class="w" href="words.html#w180" data-w="180">CIFAR10</a> train 50,000장을 <code>random_split</code>으로 <b>train 6,000 / val 2,000 / test 2,000</b>으로 나누고, 나머지 40,000장은 쓰지 않았어요. <a class="w" href="words.html#w122" data-w="122">loader</a>는 <a class="w" href="words.html#w114" data-w="114">batch</a> 64이고 <b>train만 <a class="w" href="words.html#w123" data-w="123">shuffle</a>=True</b>예요.</p>
+<div class="code">train_dataset, val_dataset, test_dataset, unused_dataset = random_split(
+    dataset,
+    [6000, 2000, 2000, len(dataset) - 10000],
+    generator=torch.Generator().manual_seed(42)
+)
+train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True,
+                          generator=torch.Generator().manual_seed(42))
+val_loader = DataLoader(val_dataset, batch_size=64, shuffle=False)
+test_loader = DataLoader(test_dataset, batch_size=64, shuffle=False)
+print(len(train_loader), len(val_loader), len(test_loader))</div>
+<div class="code">94 32 32</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>a, b, c, d = random_split(...)</code></td><td>무작위로 네 묶음으로 나눠 네 <a class="w" href="words.html#w0" data-w="0">변수</a>에 차례로 담아요</td></tr>
+  <tr><td><code>[6000, 2000, 2000, len(dataset) - 10000]</code></td><td>나눌 크기 목록. 마지막은 50,000 − 10,000 = 40,000(안 씀)</td></tr>
+  <tr><td><code>manual_seed(42)</code></td><td>무작위 순서를 <a class="w" href="words.html#w199" data-w="199">고정</a>해 누가 돌려도 같은 결과가 나오게 해요</td></tr>
+  <tr><td><code>shuffle=True</code> (train만)</td><td><a class="w" href="words.html#w116" data-w="116">epoch</a>마다 순서를 섞어 batch 구성이 매번 달라져요</td></tr>
+  <tr><td><code>shuffle=False</code> (val·test)</td><td>평가용은 섞을 필요가 없어요. 매번 같은 순서로 재요</td></tr>
+</table></div>
+<div class="box eg"><span class="t">계산 세 줄 — batch 수</span>
+<p>공식 — batch 수 = ⌈데이터 수 ÷ <a class="w" href="words.html#w115" data-w="115">batch_size</a>⌉ (올림, <a class="w" href="words.html#w124" data-w="124">drop_last</a>=False)<br>
+대입 — 6,000 ÷ 64 = 93.75 → 94, 2,000 ÷ 64 = 31.25 → 32<br>
+답 — <b>94 / 32 / 32</b>. 마지막 train batch는 6,000 − 93 × 64 = 48장, val은 2,000 − 31 × 64 = 16장</p>
+</div>
+<p>교수님 풀이는 batch <a class="w" href="words.html#w35" data-w="35">shape</a>을 확인할 때 <code>val_loader</code>에서 꺼냈어요. train_loader에서 미리 꺼내면 섞는 순서가 한 칸 밀려 <a class="w" href="words.html#w135" data-w="135">학습</a> 결과 숫자가 달라지기 때문이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>카드 연습(train)은 매번 섞어서 순서를 외우지 못하게 하고, 모의고사(val)와 본시험(test)은 문제 순서를 고정해 점수를 공정하게 비교해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"shuffle=True인 loader는?" → train_loader 하나. batch 수는 나누고 <b>올림</b>이에요. 6,000장이면 93.75라서 94예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 같은 방식으로 train을 5,000장으로 바꾸면 train batch 수는?</summary>
+<p>5,000 ÷ 64 = 78.125 → 올림해서 79개예요. 다음 장(Week08)에서 이 숫자가 나와요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q10. 과제2는 데이터를 어떻게 나누라고 했어요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c15-11.html">다음 카드 → Q11. 과제2 모델 SimpleCNN_proj2를 한 줄씩 읽어 볼까요?</a><div class="pn"><a href="c15-09.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c15"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북 · 12/7 녹취 · 과제2 교수 풀이 · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

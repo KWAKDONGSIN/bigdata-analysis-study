@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q10. momentum(모멘텀)은 뭐예요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k6"><a href="index.html#c16">← 보드</a><span>Week08 ① 성능 올리기 · 10/14</span></div><h1>Q10. momentum(모멘텀)은 뭐예요?</h1>
+<p><b>답.</b> 지금 <a class="w" href="words.html#w83" data-w="83">gradient</a>만 보고 움직이지 않고, <b>이전에 움직이던 값에 0.9를 곱해 지금 gradient와 더한 방향</b>으로 움직이는 방법이에요. <a class="w" href="words.html#w105" data-w="105">optimizer</a>를 만들 때 <code>momentum=0.9</code>로 넣어요.</p>
+<div class="code">opt = torch.optim.SGD(model.parameters(), lr=0.01, momentum=0.9)</div>
+<p>공식은 v = μ × 이전 v + 지금 gradient이고, <a class="w" href="words.html#w68" data-w="68">weight</a>는 w − <a class="w" href="words.html#w97" data-w="97">lr</a> × v로 바뀌어요. μ(뮤)가 0이면 원래 <a class="w" href="words.html#w106" data-w="106">SGD</a>와 같아요.</p>
+<div class="box eg"><span class="t">계산 세 줄 — 교수님 예시</span>
+<p>공식 — 새 값 = 0.9 × 이전 값 + 지금 gradient<br>
+대입 — 이전 3, 지금 1 → 0.9 × 3 + 1 = 2.7 + 1<br>
+답 — <b>3.7</b> (torch의 SGD momentum_buffer로 확인)</p>
+</div>
+<p>효과는 덜 출렁이는 거예요. 같은 방향으로 계속 가면 점점 빨라지고, 왔다 갔다 하는 성분은 서로 지워져요. 대신 실제 이동 크기가 커지니 <a class="w" href="words.html#w16" data-w="16">노트북</a>은 lr을 0.05에서 <b>0.01</b>로 낮췄어요.</p>
+<div class="box eg"><span class="t">비유 — 언덕을 구르는 공</span>
+<p>공은 지금 경사만 보고 멈칫거리지 않고, 굴러오던 기세를 이어 가요. 작은 울퉁불퉁함에는 덜 흔들리고 큰 내리막에서는 점점 빨라져요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>빈칸 <code>torch.optim.SGD(model.parameters(), lr=0.01, ________=0.9)</code> → <a class="w" href="words.html#w187" data-w="187">momentum</a>. 계산은 "0.9 × 이전 + 지금". 넣는 곳은 optimizer 생성 줄이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 이전 값 2, 지금 gradient 1, momentum 0.9이면 새 값은?</summary>
+<p>0.9 × 2 + 1 = 2.8이에요(torch로 확인).</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q10. momentum(모멘텀)은 뭐예요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c16-11.html">다음 카드 → Q11. StepLR은 뭐고, scheduler.step()은 optimizer.step()과 어떻게 달라요?</a><div class="pn"><a href="c16-09.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c16"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week08_1 노트북 · Week08 PPT(1211) · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

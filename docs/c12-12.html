@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q12. train_one_epoch와 evaluate는 뭐가 달라요? ★★★ &quot;그냥 외우세요&quot; · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k2"><a href="index.html#c12">← 보드</a><span>Week05 후반 — 분류 학습과 검증 (11/9 결석 주) · 12/15</span></div><h1>Q12. train_one_epoch와 evaluate는 뭐가 달라요? ★★★ &quot;그냥 외우세요&quot;</h1>
+<p><b>답.</b> <a class="w" href="words.html#w157" data-w="157">evaluate</a>에는 <a class="w" href="words.html#w105" data-w="105">optimizer</a> <a class="w" href="words.html#w7" data-w="7">인자</a>와 세 줄(<code>optimizer.zero_grad()</code>, <code>loss.backward()</code>, <code>optimizer.step()</code>)이 <b>없고</b>, 대신 <code>model.eval()</code>과 <code>with torch.no_grad():</code>가 있어요. 나머지는 같아요.</p>
+<p>교수님은 "그다음 게 진짜 이제 핵심인데"(11/16 35:08), "어떤 <a class="w" href="words.html#w111" data-w="111">클래시피케이션</a>에서도 쓸 수 있는 <a class="w" href="words.html#w135" data-w="135">트레이닝</a> <a class="w" href="words.html#w6" data-w="6">함수</a>예요. 그냥 외우세요"(11/16 37:39)라고 했고, 11/30에도 "외워라"라고 했어요. 함수 한 번 호출이 1 <a class="w" href="words.html#w116" data-w="116">epoch</a>이에요.</p>
+<p><a class="w" href="words.html#w127" data-w="127">validation</a>은 <a class="w" href="words.html#w68" data-w="68">가중치</a>를 고치지 않고 성적만 재는 단계라서 <a class="w" href="words.html#w83" data-w="83">기울기</a>를 지우고, 구하고, 적용하는 세 줄이 필요 없어요. 하지만 <a class="w" href="words.html#w70" data-w="70">forward</a>와 <a class="w" href="words.html#w99" data-w="99">loss</a> 계산은 해요. validation loss를 기록해야 하니까요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>문제집 풀기(train)는 풀고 → 채점하고 → 틀린 걸 고쳐요. 모의고사(evaluate)는 풀고 → 채점만 해요. 고치는 단계 세 줄이 빠진 거예요.</p>
+</div>
+<div class="code">def evaluate(model, data_loader, criterion, device):
+    model.eval()
+    total_loss = 0.0
+    total_correct = 0
+    total_samples = 0
+    with torch.no_grad():
+        for x, y in data_loader:
+            x = x.to(device)
+            y = y.to(device)
+            logits = model(x)
+            loss = criterion(logits, y)
+            n = y.size(0)
+            total_loss += loss.item() * n
+            predictions = logits.argmax(dim=1)
+            total_correct += (predictions == y).sum().item()
+            total_samples += n
+    return total_loss / total_samples, total_correct / total_samples</div>
+<div class="tw"><table>
+  <tr><th>항목</th><th><code>train_one_epoch</code></th><th><code>evaluate</code></th></tr>
+  <tr><td>인자</td><td>model, data_loader, <a class="w" href="words.html#w103" data-w="103">criterion</a>, <b>optimizer</b>, <a class="w" href="words.html#w37" data-w="37">device</a></td><td>optimizer <b><a class="w" href="words.html#w142" data-w="142">없음</a></b></td></tr>
+  <tr><td>맨 위</td><td><code>model.train()</code></td><td><code>model.eval()</code></td></tr>
+  <tr><td>기울기</td><td>켜 둠</td><td><code>with torch.no_grad():</code> (한 칸 더 <a class="w" href="words.html#w12" data-w="12">들여쓰기</a>)</td></tr>
+  <tr><td>세 줄</td><td><a class="w" href="words.html#w92" data-w="92">zero_grad</a>, <a class="w" href="words.html#w86" data-w="86">backward</a>, <a class="w" href="words.html#w108" data-w="108">step</a></td><td><b>없음</b></td></tr>
+  <tr><td>같은 것</td><td colspan="2">forward, loss, <code>loss.item()*n</code>, <a class="w" href="words.html#w153" data-w="153">argmax(dim=1)</a>, 맞힌 수, <a class="w" href="words.html#w113" data-w="113">sample</a> 수, <a class="w" href="words.html#w9" data-w="9">return</a> (<a class="w" href="words.html#w132" data-w="132">평균 loss</a>, <a class="w" href="words.html#w154" data-w="154">accuracy</a>)</td></tr>
+</table></div>
+<p>쓰는 쪽에서는 model, criterion, optimizer를 epoch <a class="w" href="words.html#w4" data-w="4">반복문</a> <b>밖에서 한 번만</b> 만들어요(11/16 40:07). 안에서 만들면 매 epoch 처음부터 다시 학습해요. 함수판 3 epoch 결과(셀 47, train 10,000 · val 2,000)는 val accuracy 65.00% → 70.40% → 74.35%였어요.</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"evaluate에 들어 있지 않은 것"을 고르는 문제면 zero_grad, backward, step(그리고 optimizer 인자)이에요. <code>model.eval()</code>과 <code>criterion(logits, y)</code>는 evaluate에도 <b>있어요</b>.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — evaluate에서 loss를 계산하는 이유는?</summary>
+<p>validation loss를 기록해서 학습이 잘 되는지 보기 위해서예요. 계산만 하고 backward는 안 해요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q12. train_one_epoch와 evaluate는 뭐가 달라요? ★★★ &quot;그냥 외우세요&quot;"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c12-13.html">다음 카드 → Q13. model.train()/model.eval()과 torch.no_grad()는 뭐가 달라요? ★★★</a><div class="pn"><a href="c12-11.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c12"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 10~11주차 · Week05 업데이트1117 노트북 · 11/16 녹취(11/9 재설명) · 중간 13·20번</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>B+ 최단 코스 · 빅데이터분석 시험공부</title>
 <meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
-<link rel="stylesheet" href="assets/style.css?v=16d0174b">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
 </head>
 <body>
 <header class="top"><div class="top-in">
 <a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
-<nav class="nav" aria-label="메뉴"><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html">보드</a><a href="bplus.html" class=on>B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html">보드</a><a href="bplus.html" class=on>B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
 </div></header>
 <main>
 <h1>B+ 최단 코스</h1>
@@ -30,7 +30,7 @@
 <tr><td><code>optimizer.zero_grad()</code></td><td>지난번에 쌓인 <a class="w" href="words.html#w83" data-w="83">기울기</a>(grad)를 지운다</td></tr>
 <tr><td><code>prediction = model(x)</code></td><td>입력으로 <a class="w" href="words.html#w100" data-w="100">예측값</a>을 계산한다 (forward)</td></tr>
 <tr><td><code>loss = criterion(prediction, target)</code></td><td>예측과 <a class="w" href="words.html#w101" data-w="101">정답</a>의 차이를 숫자 하나로 만든다</td></tr>
-<tr><td><code>loss.backward()</code></td><td>각 <a class="w" href="words.html#w7" data-w="7">파라미터</a>의 기울기를 계산해 <code>.grad</code>에 <b>저장만</b> 한다 (값은 안 바뀜)</td></tr>
+<tr><td><code>loss.backward()</code></td><td>각 <a class="w" href="words.html#w7" data-w="7">파라미터</a>의 기울기를 계산해 <code>.grad</code>에 <b><a class="w" href="words.html#w161" data-w="161">저장</a>만</b> 한다 (값은 안 바뀜)</td></tr>
 <tr><td><code>optimizer.step()</code></td><td>저장된 기울기로 파라미터 <b>값을 실제로 고친다</b></td></tr>
 </table></div></div>
 <p class="small muted">교수님 설명을 요약하면 — 데이터를 넣어 예측하고, 정답과의 차이(loss)를 보고, <a class="w" href="words.html#w68" data-w="68">weight</a>를 loss가 줄어드는 쪽으로 고치는 일을 계속 반복한다.</p>
@@ -213,12 +213,12 @@ print((3.0*4 + 3.0*4 + 6.0*2) / 10)</div>
 
 <h2>안 봐도 되는 것 (시간 아끼기)</h2>
 <ul class="small">
-<li><a class="w" href="words.html#w16" data-w="16">주피터랩</a> 설정·단축키, Kernel Interrupt/Restart (교수님 — 시험은 개념 위주)</li>
+<li><a class="w" href="words.html#w16" data-w="16">주피터랩</a> 설정·단축키, <a class="w" href="words.html#w166" data-w="166">Kernel</a> Interrupt/Restart (교수님 — 시험은 개념 위주)</li>
 <li><a class="w" href="words.html#w64" data-w="64">Colab</a> 클릭 순서의 세부, <a class="w" href="words.html#w60" data-w="60">GPU</a> 종류(A100 등)</li>
 <li>chain rule 수식의 증명, 복잡한 미분 (값만 맞게 구하면 된다고 함)</li>
 <li>"<a class="w" href="words.html#w93" data-w="93">no_grad</a> 없이 제자리 수정하면 왜 에러인지" 내부 이유 (교수님도 따로 알아보겠다고 한 부분)</li>
 <li><a class="w" href="words.html#w107" data-w="107">Adam</a> 같은 다른 optimizer의 내부 식, <a class="w" href="words.html#w104" data-w="104">CrossEntropyLoss</a>의 식 (이름만)</li>
-<li>Week05 뒤쪽의 FashionMNIST · transform · train_one_epoch/evaluate <a class="w" href="words.html#w6" data-w="6">함수</a> · accuracy (PPT가 아직 반만 준비됨. 범위는 DataLoader 학습 예제까지)</li>
+<li>Week05 뒤쪽의 <a class="w" href="words.html#w148" data-w="148">FashionMNIST</a> · transform · <a class="w" href="words.html#w156" data-w="156">train_one_epoch</a>/<a class="w" href="words.html#w157" data-w="157">evaluate</a> <a class="w" href="words.html#w6" data-w="6">함수</a> · <a class="w" href="words.html#w154" data-w="154">accuracy</a> (PPT가 아직 반만 준비됨. 범위는 DataLoader 학습 예제까지)</li>
 <li>과제1의 세부 숫자(loss 174.11 → 96.75 등), hook·상태 관리의 내부 동작</li>
 </ul>
 
@@ -236,7 +236,7 @@ print((3.0*4 + 3.0*4 + 6.0*2) / 10)</div>
 <a class="go" href="quiz.html#core">핵심 문제 풀기</a>
 
 </main>
-<script src="assets/words.js?v=16d0174b"></script>
-<script src="assets/app.js?v=16d0174b"></script>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
 </body>
 </html>

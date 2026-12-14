@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q2. make_loaders()는 왜 함수로 만들어요? return을 빼먹으면요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k3"><a href="index.html#c13">← 보드</a><span>Week06 — 가장 좋은 모델 고르고 test로 한 번 평가 · 2/14</span></div><h1>Q2. make_loaders()는 왜 함수로 만들어요? return을 빼먹으면요?</h1>
+<p><b>답.</b> train <a class="w" href="words.html#w122" data-w="122">loader</a>와 val loader를 한 번에 만들어 돌려주려고요. <a class="w" href="words.html#w9" data-w="9">return</a>이 없으면 <a class="w" href="words.html#w6" data-w="6">함수</a>가 아무것도 돌려주지 않아서(<a class="w" href="words.html#w142" data-w="142">None</a>) 받는 쪽에서 <a class="w" href="words.html#w14" data-w="14">에러</a>가 나요.</p>
+<p><code>def</code>는 "함수를 정의한다"는 뜻이에요. 함수는 이름 붙인 작업 묶음이고, 부를 때마다 안의 코드가 실행돼요. <code>return</code>은 "이 값을 바깥으로 돌려줘라"예요. <code>seed=42</code>처럼 <code>=</code>가 붙은 <a class="w" href="words.html#w7" data-w="7">인자</a>는 안 주면 쓰는 <a class="w" href="words.html#w8" data-w="8">기본값</a>이에요.</p>
+<p>함수로 만든 이유는 공정한 비교 때문이에요. 부를 때마다 <a class="w" href="words.html#w44" data-w="44">seed</a> 42짜리 새 Generator가 만들어져서, <a class="w" href="words.html#w80" data-w="80">MLP</a>와 <a class="w" href="words.html#w67" data-w="67">Linear</a>가 <b>같은 <a class="w" href="words.html#w114" data-w="114">batch</a> 순서</b>로 <a class="w" href="words.html#w135" data-w="135">학습</a>을 시작해요. 그래야 결과 차이를 모델 탓으로 볼 수 있어요.</p>
+<div class="code">def make_loaders(seed=42, batch_size=64):
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True,
+                              drop_last=False, generator=torch.Generator().manual_seed(seed))
+    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False, drop_last=False)
+    return train_loader, val_loader
+
+train_loader, val_loader = make_loaders()</div>
+<div class="tw"><table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>def make_loaders(seed=42, batch_size=64):</code></td><td>함수 이름과 인자. 아래 들여쓴 줄이 함수 몸통이에요</td></tr>
+  <tr><td><code>shuffle=True</code> (train)</td><td><a class="w" href="words.html#w116" data-w="116">epoch</a>마다 순서를 섞어요. 학습은 섞어야 잘 돼요</td></tr>
+  <tr><td><code>shuffle=False</code> (val)</td><td>평가는 순서가 바뀌어도 결과가 같아서 섞을 필요가 없어요</td></tr>
+  <tr><td><code>return train_loader, val_loader</code></td><td>두 값을 쉼표로 묶어(<a class="w" href="words.html#w139" data-w="139">튜플</a>) 돌려줘요</td></tr>
+  <tr><td><code>train_loader, val_loader = make_loaders()</code></td><td>돌려받은 두 값을 왼쪽 두 이름에 차례로 나눠 담아요</td></tr>
+</table></div>
+<div class="box eg"><span class="t">비유</span>
+<p>자판기에 돈을 넣었는데 음료가 안 나오면(return 없음) 손에 든 게 없어요. 그 상태로 "음료 두 개를 양손에 나눠 들어라"라고 하면 할 수가 없죠. 그게 에러예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>빈칸이 함수 마지막 줄이면 <code>return train_loader, val_loader</code>. train만 <code>shuffle=True</code>. 교수님이 11/30에 "return 빼먹으면 아무것도 못 받는다, 중요"라고 짚었어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — val_loader의 shuffle은 True, False 중 무엇인가요?</summary>
+<p>False예요. 평가 결과는 순서와 상관없어서 섞지 않아요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q2. make_loaders()는 왜 함수로 만들어요? return을 빼먹으면요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c13-03.html">다음 카드 → Q3. 첫 batch의 shape은 뭐고, batch는 몇 개예요? ★★★</a><div class="pn"><a href="c13-01.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c13"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week06 노트북 · 실습1풀이 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

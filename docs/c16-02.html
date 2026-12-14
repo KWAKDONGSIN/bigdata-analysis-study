@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q2. 두 방식에서 파라미터 이름은 어떻게 달라져요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k6"><a href="index.html#c16">← 보드</a><span>Week08 ① 성능 올리기 · 2/14</span></div><h1>Q2. 두 방식에서 파라미터 이름은 어떻게 달라져요?</h1>
+<p><b>답.</b> ①은 <a class="w" href="words.html#w0" data-w="0">변수</a> 이름을 써서 <code>conv1.weight</code>, ②는 덩어리 이름과 순서 <a class="w" href="words.html#w2" data-w="2">번호</a>를 써서 <code>features.0.weight</code>가 돼요.</p>
+<p><a class="w" href="words.html#w76" data-w="76">Sequential</a> 안의 층은 0번부터 번호를 받아요. <a class="w" href="words.html#w75" data-w="75">ReLU</a>와 MaxPool도 번호를 차지하니까 두 번째 Conv는 4번, 세 번째 Conv는 8번이에요. <a class="w" href="words.html#w174" data-w="174">BN</a>은 1·5·9번, classifier의 <a class="w" href="words.html#w67" data-w="67">Linear</a>는 <a class="w" href="words.html#w56" data-w="56">Flatten</a>(0), <a class="w" href="words.html#w179" data-w="179">Dropout</a>(1) 다음이라 2번이에요.</p>
+<div class="tw"><table>
+  <tr><th>① 이름</th><th>② 이름</th><th>shape</th></tr>
+  <tr><td><code>conv1.weight</code></td><td><code>features.0.weight</code></td><td>(8, 3, 3, 3)</td></tr>
+  <tr><td><code>bn1.weight</code></td><td><code>features.1.weight</code></td><td>(8,)</td></tr>
+  <tr><td><code>conv2.weight</code></td><td><code>features.4.weight</code></td><td>(16, 8, 3, 3)</td></tr>
+  <tr><td><code>conv3.weight</code></td><td><code>features.8.weight</code></td><td>(32, 16, 5, 5)</td></tr>
+  <tr><td><code>fc.weight</code></td><td><code>classifier.2.weight</code></td><td>(10, 512)</td></tr>
+</table></div>
+<p>torch로 ② 이름 목록을 뽑으면 features.0, 1, 4, 5, 8, 9와 classifier.2만 나와요. 2, 3, 6, 7, 10, 11번(ReLU·MaxPool)과 classifier.0, 1번(Flatten·Dropout)은 <a class="w" href="words.html#w7" data-w="7">파라미터</a>가 없어서 건너뛰어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>①은 학생을 이름으로 부르고(철수, 영희), ②는 출석번호로 불러요(1반 4번). 결석생(파라미터 없는 층)도 번호는 차지하니 번호가 띄엄띄엄이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>번호를 셀 때는 Conv·BN·ReLU·MaxPool 네 개가 한 블록이라 블록마다 +4예요. 첫 Conv 0, 둘째 Conv 4, 셋째 Conv 8. BN은 Conv 번호 + 1이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — ② 모델에서 세 번째 BatchNorm의 γ 이름은?</summary>
+<p><code>features.9.weight</code>예요. 세 번째 Conv가 8번이고 그 바로 뒤가 9번이에요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q2. 두 방식에서 파라미터 이름은 어떻게 달라져요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c16-03.html">다음 카드 → Q3. named_parameters()와 named_children()은 뭐가 달라요?</a><div class="pn"><a href="c16-01.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c16"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week08_1 노트북 · Week08 PPT(1211) · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

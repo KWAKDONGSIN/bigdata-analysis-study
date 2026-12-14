@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q7. Conv2d 파라미터 수는 어떻게 세요? 이미지가 커지면 늘어나요? ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k4"><a href="index.html#c14">← 보드</a><span>Week07 CNN 기초 — 합성곱·출력 크기·파라미터 · 7/15</span></div><h1>Q7. Conv2d 파라미터 수는 어떻게 세요? 이미지가 커지면 늘어나요? ★★★</h1>
+<p><b>답.</b> <code>C_out × C_in × K × K + C_out</code>이에요. 이미지 크기와 <b>상관없어요</b>. 하지만 <a class="w" href="words.html#w56" data-w="56">Flatten</a> 뒤 <a class="w" href="words.html#w67" data-w="67">Linear</a>의 <a class="w" href="words.html#w7" data-w="7">파라미터</a>는 이미지(<a class="w" href="words.html#w167" data-w="167">feature map</a>) 크기에 따라 달라져요.</p>
+<p>같은 <a class="w" href="words.html#w166" data-w="166">kernel</a>을 모든 위치에 다시 쓰니까 28×28이든 224×224든 kernel 숫자 개수는 같아요. 교수님 말로 "이미지의 사이즈는 파라미터 수랑 관계가 없다". 반대로 Linear는 Flatten한 길이(C×H×W)가 in이라서 feature map이 크면 <a class="w" href="words.html#w68" data-w="68">weight</a>가 커져요.</p>
+<div class="tw"><table>
+  <tr><th>층</th><th>공식 → 대입</th><th>답</th></tr>
+  <tr><td><a class="w" href="words.html#w170" data-w="170">Conv2d</a>(1, 4, 3)</td><td>4 × 1 × 3 × 3 + 4</td><td>40</td></tr>
+  <tr><td>Conv2d(4, 8, 3)</td><td>8 × 4 × 3 × 3 + 8</td><td>296</td></tr>
+  <tr><td>Conv2d(3, 4, 3)</td><td>4 × 3 × 3 × 3 + 4</td><td>112</td></tr>
+  <tr><td>Conv2d(3, 6, 5)</td><td>6 × 3 × 5 × 5 + 6</td><td>456</td></tr>
+  <tr><td>Conv2d(3, 64, 3)</td><td>64 × 3 × 3 × 3 + 64</td><td>1,792</td></tr>
+</table></div>
+<p>예를 들어 <code>Conv2d(3, 64, 3)</code>에 28×28을 넣으면 출력 (1, 64, 26, 26), 224×224를 넣으면 (1, 64, 222, 222)로 크기는 달라도 파라미터는 둘 다 1,792개예요(torch로 확인).</p>
+<p>12/7 수업 예시도 있어요. K=3, S=1, P=0인 Conv를 지나면 30×30은 28×28, 100×100은 98×98이 돼요. 출력 <a class="w" href="words.html#w172" data-w="172">채널</a>을 8개라고 하고 뒤에 Linear(→10)를 붙이면 in이 8×28×28 = 6,272 대 8×98×98 = 76,832라서 Linear 파라미터가 62,730 대 768,330으로 크게 달라져요(torch로 확인).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>도장은 종이가 A4든 전지든 같은 도장 하나예요(Conv). 하지만 찍은 결과를 한 줄로 늘어놓고 하나하나 점수를 매기는 채점표(Linear)는 종이가 클수록 길어져요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>K는 <b>제곱</b>(5면 25), <a class="w" href="words.html#w69" data-w="69">bias</a>는 <b>C_out개</b>. "입력 이미지가 커지면 Conv2d 파라미터 수도 늘어난다" → 틀림. "Flatten 뒤 Linear 파라미터는 늘어난다" → 맞음.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — nn.Conv2d(3, 16, 5)의 파라미터 수는?</summary>
+<p>16 × 3 × 5 × 5 + 16 = 1,200 + 16 = 1,216개예요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q7. Conv2d 파라미터 수는 어떻게 세요? 이미지가 커지면 늘어나요? ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c14-08.html">다음 카드 → Q8. 최신 SimpleCNN은 어떻게 생겼어요? 파라미터의 99%가 어디 있어요?</a><div class="pn"><a href="c14-06.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c14"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북·PPT · 실습3 노트북 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

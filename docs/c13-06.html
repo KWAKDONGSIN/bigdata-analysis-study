@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q6. best 모델은 어떻게 골라요? best_accuracy를 왜 -1.0으로 시작해요? ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k3"><a href="index.html#c13">← 보드</a><span>Week06 — 가장 좋은 모델 고르고 test로 한 번 평가 · 6/14</span></div><h1>Q6. best 모델은 어떻게 골라요? best_accuracy를 왜 -1.0으로 시작해요? ★★★</h1>
+<p><b>답.</b> 매 <a class="w" href="words.html#w116" data-w="116">epoch</a> 끝에 val <a class="w" href="words.html#w154" data-w="154">정확도</a>를 재서 지금까지 최고보다 <b>클 때만(&gt;)</b> <a class="w" href="words.html#w68" data-w="68">가중치</a>를 <a class="w" href="words.html#w161" data-w="161">저장</a>해요. -1.0으로 시작하면 첫 epoch은 무조건 저장돼요.</p>
+<p>정확도는 0과 1 사이 값이라 무조건 -1보다 커요. 그래서 첫 epoch은 반드시 저장되고, 그다음부터는 기록을 깰 때만 덮어써요. 비교 대상은 train 정확도가 아니라 <b>val 정확도</b>예요. 교수님이 "요게 중요해요"라고 짚은 부분이에요.</p>
+<p><code>&gt;</code>는 "엄격히 클 때만 참"이에요. 같은 값이 다시 나오면 거짓이라 저장하지 않아요. 그래서 <b>동점이면 먼저 나온 epoch이 남아요.</b></p>
+<div class="code">best_accuracy = -1.0
+best_epoch = 0
+for epoch in range(1, epochs + 1):
+    train_loss, train_accuracy = train_one_epoch(model, train_loader, criterion, optimizer, device)
+    val_loss, val_accuracy = evaluate(model, val_loader, criterion, device)
+    improved = val_accuracy &gt; best_accuracy
+    if improved:
+        best_accuracy = val_accuracy
+        best_epoch = epoch
+        torch.save(model.state_dict(), checkpoint_path)
+    mark = " ← best 저장" if improved else ""</div>
+<div class="tw"><table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>for epoch in range(1, epochs + 1):</code></td><td><a class="w" href="words.html#w4" data-w="4">for</a>는 반복이에요. epochs가 20이면 epoch에 1, 2, …, 20이 차례로 들어가요(끝 숫자 21은 안 들어가요)</td></tr>
+  <tr><td><code>train_one_epoch(...)</code></td><td>한 epoch <a class="w" href="words.html#w135" data-w="135">학습</a>. 가중치가 바뀌어요</td></tr>
+  <tr><td><code>evaluate(model, val_loader, ...)</code></td><td>val로 채점만 해요. 가중치는 안 바뀌어요</td></tr>
+  <tr><td><code>improved = val_accuracy &gt; best_accuracy</code></td><td>기록을 깼는지 True/False로 담아요</td></tr>
+  <tr><td><code>if improved:</code></td><td>참일 때만 아래 들여쓴 네 줄을 실행해요</td></tr>
+  <tr><td><code>torch.save(model.state_dict(), checkpoint_path)</code></td><td>지금 가중치를 파일로 저장(덮어쓰기)해요</td></tr>
+  <tr><td><code>mark = " ← best 저장" if improved else ""</code></td><td><a class="w" href="words.html#w144" data-w="144">한 줄 if</a>. 참이면 앞 글자, 거짓이면 빈 글자를 담아 로그 끝에 붙여요</td></tr>
+</table></div>
+<p>손으로 따라가 볼게요. val 정확도가 0.70, 0.75, 0.75, 0.74, 0.75로 나왔어요.</p>
+<div class="tw"><table>
+  <tr><th>epoch</th><th>val</th><th>비교</th><th>저장?</th><th>best_epoch</th></tr>
+  <tr><td>1</td><td>0.70</td><td>0.70 &gt; -1.0</td><td>O</td><td>1</td></tr>
+  <tr><td>2</td><td>0.75</td><td>0.75 &gt; 0.70</td><td>O</td><td>2</td></tr>
+  <tr><td>3</td><td>0.75</td><td>0.75 &gt; 0.75 거짓</td><td>X</td><td>2</td></tr>
+  <tr><td>4</td><td>0.74</td><td>거짓</td><td>X</td><td>2</td></tr>
+  <tr><td>5</td><td>0.75</td><td>거짓</td><td>X</td><td>2</td></tr>
+</table></div>
+<p>답은 <a class="w" href="words.html#w162" data-w="162">best_epoch</a> 2, 저장 2번이에요(torch 코드로 확인). 만약 <code>&gt;=</code>였다면 동점 때마다 덮어써서 best_epoch 5, 저장 4번이 돼요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>높이뛰기 최고 기록판이에요. 기록을 <b>넘어야</b> 판을 고쳐 써요. 같은 높이를 다시 뛰면 판은 그대로라서 먼저 세운 사람 이름이 남아요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>빈칸 단골 네 개는 <code>-1.0</code>, <code>&gt;</code>, <code>val_accuracy</code>, <code>model.state_dict()</code>예요. 표를 그려 epoch마다 "최고 기록, 저장 O/X"만 적으면 틀리지 않아요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — val이 0.62, 0.70, 0.70, 0.68, 0.71, 0.71, 0.65면 best_epoch은?</summary>
+<p>5예요. 0.71이 처음 나온 epoch 5에서 저장되고, epoch 6의 0.71은 동점이라 저장되지 않아요. 저장은 1, 2, 5번째 epoch으로 3번이에요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q6. best 모델은 어떻게 골라요? best_accuracy를 왜 -1.0으로 시작해요? ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c13-07.html">다음 카드 → Q7. 학습 로그는 어떻게 읽어요? &quot;← best 저장&quot;은 뭐예요?</a><div class="pn"><a href="c13-05.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c13"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week06 노트북 · 실습1풀이 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

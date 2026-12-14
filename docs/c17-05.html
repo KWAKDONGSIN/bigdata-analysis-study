@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q5. shortcut은 언제 1×1 Conv가 돼요? 예를 들어 주세요 ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k7"><a href="index.html#c17">← 보드</a><span>ResNet과 전이학습 · 5/14</span></div><h1>Q5. shortcut은 언제 1×1 Conv가 돼요? 예를 들어 주세요 ★★★</h1>
+<p><b>답.</b> <b><a class="w" href="words.html#w168" data-w="168">stride</a> ≠ 1 이거나 in_ch ≠ out_ch</b>일 때예요. 이때 F(x)의 <a class="w" href="words.html#w35" data-w="35">shape</a>이 x와 달라지니까, 지름길에 1×1 Conv(같은 stride) + <a class="w" href="words.html#w174" data-w="174">BN</a>을 넣어 x를 F(x)와 같은 shape으로 바꾼 뒤 더해요.</p>
+<p>stride가 2면 conv1에서 가로세로가 절반이 되고, out_ch가 다르면 <a class="w" href="words.html#w172" data-w="172">채널</a> 수가 바뀌어요. 1×1 Conv는 <a class="w" href="words.html#w166" data-w="166">kernel</a>이 1칸짜리라 주변을 섞지 않고 <b>채널 수만 바꾸는</b> 도구예요. 여기에 stride 2를 같이 주면 가로세로도 절반이 돼요.</p>
+<p>교수님 예를 손으로 따라가 볼게요. <a class="w" href="words.html#w193" data-w="193">BasicBlock</a>(16, 32, stride=2)에 x (16, 8, 8)이 들어와요(<a class="w" href="words.html#w114" data-w="114">batch</a>는 생략).</p>
+<div class="tw"><table>
+  <tr><th>단계</th><th>계산</th><th>결과 shape</th></tr>
+  <tr><td>conv1 (16→32, K3, P1, S2)</td><td>⌊(8 + 2×1 − 3) / 2⌋ + 1 = ⌊3.5⌋ + 1 = 4</td><td>(32, 4, 4)</td></tr>
+  <tr><td>conv2 (32→32, K3, P1, S1)</td><td>⌊(4 + 2 − 3) / 1⌋ + 1 = 4</td><td>(32, 4, 4) = F(x)</td></tr>
+  <tr><td>x 그대로</td><td></td><td>(16, 8, 8) — 더할 수 <a class="w" href="words.html#w142" data-w="142">없음</a></td></tr>
+  <tr><td><a class="w" href="words.html#w191" data-w="191">shortcut</a> 1×1 Conv (16→32, S2)</td><td>⌊(8 + 0 − 1) / 2⌋ + 1 = 3 + 1 = 4</td><td>(32, 4, 4) — 이제 더할 수 있음</td></tr>
+</table></div>
+<div class="code">b = BasicBlock(16, 32, stride=2)
+x = torch.randn(1, 16, 8, 8)
+print(b(x).shape)
+print(BasicBlock(16, 16).shortcut)
+print(BasicBlock(16, 32).shortcut.__class__.__name__)
+print(BasicBlock(16, 16, 2).shortcut.__class__.__name__)</div>
+<div class="code">torch.Size([1, 32, 4, 4])
+Identity()
+Sequential
+Sequential</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>BasicBlock(16, 16)</code></td><td>stride 1, 채널 그대로 → 지름길은 Identity</td></tr>
+  <tr><td><code>BasicBlock(16, 32)</code></td><td>stride는 1이지만 채널이 바뀜 → 1×1 Conv(<a class="w" href="words.html#w76" data-w="76">Sequential</a>)</td></tr>
+  <tr><td><code>BasicBlock(16, 16, 2)</code></td><td>채널은 같지만 stride 2 → 1×1 Conv(Sequential)</td></tr>
+</table></div>
+<div class="box eg"><span class="t">비유 — 사진 크기 맞추기</span>
+<p>두 사진을 겹쳐 합성하려면 크기가 같아야 해요. 한쪽이 작아졌으면 다른 쪽도 같은 비율로 줄여서(stride 2) 겹쳐요. 1×1 Conv는 사진 내용은 그대로 두고 크기와 장 수만 맞추는 복사기 같은 역할이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"stride ≠ 1 또는 in_ch ≠ out_ch이면 shortcut은 1×1 Conv(stride 같게) + BN, 아니면 Identity." 조건이 <b>and가 아니라 or</b>예요. 둘 중 하나만 달라져도 1×1 Conv가 들어가요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — BasicBlock(64, 64, stride=1)의 shortcut은?</summary>
+<p>Identity예요. stride도 1이고 채널도 같아서 shape이 안 바뀌어요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q5. shortcut은 언제 1×1 Conv가 돼요? 예를 들어 주세요 ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c17-06.html">다음 카드 → Q6. BasicBlock(16)처럼 숫자를 하나만 넣으면 어떻게 돼요?</a><div class="pn"><a href="c17-04.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c17"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 8주차 · Week08_2_ResNet_Transfer_Learning.ipynb · Week08 슬라이드(1211) · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

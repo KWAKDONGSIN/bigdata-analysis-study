@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q10. 텐서 shape (B, C, H, W)와 .to(device)는 어떻게 읽어요? ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k1"><a href="index.html#c11">← 보드</a><span>기말 코드 읽기 다리 (파이썬·PyTorch 최소) · 10/14</span></div><h1>Q10. 텐서 shape (B, C, H, W)와 .to(device)는 어떻게 읽어요? ★★★</h1>
+<p><b>답.</b> 이미지 <a class="w" href="words.html#w114" data-w="114">batch</a>는 (몇 장, <a class="w" href="words.html#w172" data-w="172">채널</a> 수, 세로, 가로) 순서예요. <a class="w" href="words.html#w148" data-w="148">FashionMNIST</a> batch는 (64, 1, 28, 28), <a class="w" href="words.html#w101" data-w="101">정답</a>은 (64,)예요. <code>.to(device)</code>는 <a class="w" href="words.html#w37" data-w="37">장치</a>(<a class="w" href="words.html#w59" data-w="59">CPU</a>·<a class="w" href="words.html#w60" data-w="60">GPU</a>)만 옮기고 <a class="w" href="words.html#w35" data-w="35">shape</a>은 그대로예요.</p>
+<p><b>shape</b>은 <a class="w" href="words.html#w31" data-w="31">텐서</a>(숫자 상자)의 모양이에요. 맨 앞이 batch 크기 B, 그다음 채널 C(흑백 1, 컬러 3), 세로 H, 가로 W예요. <code>x.shape[0]</code>이나 <code>x.size(0)</code>은 맨 앞 칸, 곧 이 batch의 <a class="w" href="words.html#w113" data-w="113">sample</a> 수예요. <a class="w" href="words.html#w156" data-w="156">학습 함수</a>의 <code>n = y.size(0)</code>이 이거예요.</p>
+<p><code>x = x.to(device)</code>는 데이터를 모델이 있는 장치로 옮겨요. 모델과 데이터가 다른 장치에 있으면 <a class="w" href="words.html#w14" data-w="14">에러</a>가 나서 x와 y를 둘 다 옮겨요(중간 14번).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>(64, 1, 28, 28)은 "사진 64장, 장마다 색 판 1장, 판마다 28줄 × 28칸"이에요. <code>.to(device)</code>는 그 사진 묶음을 다른 책상(GPU)으로 옮기는 것뿐이라 사진 장수와 크기는 안 바뀌어요.</p>
+</div>
+<div class="code">x = torch.zeros(64, 1, 28, 28)
+y = torch.zeros(64, dtype=torch.long)
+print(x.shape[0], x.size(0), tuple(x[0].shape))
+print(tuple(y.shape), y.dtype)
+print(tuple(x.to("cpu").shape))</div>
+<div class="code">64 64 (1, 28, 28)
+(64,) torch.int64
+(64, 1, 28, 28)</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>x.shape[0]</code>, <code>x.size(0)</code></td><td>맨 앞 칸 = batch 크기 64</td></tr>
+  <tr><td><code>x[0].shape</code></td><td>batch에서 사진 한 장 꺼내면 앞 칸이 빠져 (1, 28, 28)</td></tr>
+  <tr><td><code>y.shape</code>, <code>y.dtype</code></td><td>정답은 칸이 하나인 (64,), 정수 int64</td></tr>
+  <tr><td><code>x.to("cpu").shape</code></td><td>장치만 옮겨서 모양은 그대로</td></tr>
+</table></div>
+<p><code>(64,)</code>처럼 쉼표가 붙은 건 "숫자 64개가 한 줄로 있다"는 뜻이에요(0장 <a class="w" href="words.html#w139" data-w="139">튜플</a> 설명).</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>shape 문제는 "맨 앞 = batch, 맨 뒤 = 가로 또는 <a class="w" href="words.html#w17" data-w="17">클래스</a> 수"부터 맞춰 보고 선택지를 지워요. 마지막 batch는 B보다 작을 수 있어서 <code>n = y.size(0)</code>으로 매번 실제 개수를 세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 컬러 32×32 사진 16장 batch의 shape은?</summary>
+<p>(16, 3, 32, 32)예요. 컬러라 채널이 3이에요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q10. 텐서 shape (B, C, H, W)와 .to(device)는 어떻게 읽어요? ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c11-11.html">다음 카드 → Q11. .item(), .argmax(dim=1), (pred == y).sum().item()은? ★★★</a><div class="pn"><a href="c11-09.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c11"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 기말분석 4절 최소 문법표 · AtoZ 공식 카드 · Week05 셀 43 · Week06 셀 22 · 11/16·11/30 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

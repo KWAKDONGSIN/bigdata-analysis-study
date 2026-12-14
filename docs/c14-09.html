@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q9. batch를 1에서 16으로 바꾸면 뭐가 바뀌어요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k4"><a href="index.html#c14">← 보드</a><span>Week07 CNN 기초 — 합성곱·출력 크기·파라미터 · 9/15</span></div><h1>Q9. batch를 1에서 16으로 바꾸면 뭐가 바뀌어요?</h1>
+<p><b>답.</b> 모든 <a class="w" href="words.html#w35" data-w="35">shape</a>의 <b>맨 앞 숫자만</b> 바뀌어요. 층(<a class="w" href="words.html#w7" data-w="7">파라미터</a>)은 그대로이고, 최종 <a class="w" href="words.html#w151" data-w="151">logits</a>는 (1, 10) → (16, 10), <a class="w" href="words.html#w99" data-w="99">loss</a>는 16개 평균을 낸 <b>숫자 하나</b>예요.</p>
+<p>층의 모양은 <a class="w" href="words.html#w17" data-w="17">클래스</a>의 <code>__init__</code>이 정해요. 몇 장을 넣든 같은 <a class="w" href="words.html#w166" data-w="166">kernel</a>, 같은 <a class="w" href="words.html#w67" data-w="67">Linear</a>를 써요. 그래서 같은 모델 <a class="w" href="words.html#w18" data-w="18">객체</a>에 1장도 16장도 넣을 수 있어요.</p>
+<p><a class="w" href="words.html#w101" data-w="101">정답</a>도 16개라 <a class="w" href="words.html#w113" data-w="113">샘플</a>마다 loss가 16개 나와요. 그런데 <a class="w" href="words.html#w86" data-w="86">backward</a>를 하려면 숫자 하나여야 해서 <a class="w" href="words.html#w104" data-w="104">CrossEntropyLoss</a>가 기본으로 <b>평균</b>을 내요. 이미지 한 장을 넣을 때는 (1, 28, 28)에 <code>unsqueeze(0)</code>을 붙여 (1, 1, 28, 28)을 만들어요.</p>
+<div class="tw"><table>
+  <tr><th>단계</th><th>B = 1</th><th>B = 16</th></tr>
+  <tr><td>입력</td><td>(1, 1, 28, 28)</td><td>(16, 1, 28, 28)</td></tr>
+  <tr><td>after conv1</td><td>(1, 4, 28, 28)</td><td>(16, 4, 28, 28)</td></tr>
+  <tr><td>after conv2</td><td>(1, 8, 26, 26)</td><td>(16, 8, 26, 26)</td></tr>
+  <tr><td>after <a class="w" href="words.html#w56" data-w="56">flatten</a></td><td>(1, 5408)</td><td>(16, 5408)</td></tr>
+  <tr><td>logits</td><td>(1, 10)</td><td>(16, 10)</td></tr>
+  <tr><td>loss</td><td>숫자 1개</td><td>숫자 1개(16개 평균)</td></tr>
+</table></div>
+<p>표의 shape은 새 SimpleCNN에 B=1, 16을 넣어 torch로 확인했어요. loss의 shape은 <code>()</code>, 즉 <a class="w" href="words.html#w32" data-w="32">0차원</a> 숫자 하나였어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>제과기(층)는 그대로이고 한 번에 넣는 반죽 판 수(<a class="w" href="words.html#w114" data-w="114">batch</a>)만 1판에서 16판으로 늘린 거예요. 품평 점수는 16개의 평균 한 개로 보고해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"batch를 바꾸면 Conv <a class="w" href="words.html#w68" data-w="68">weight</a> shape도 바뀐다" → 틀림. "B=16이면 logits는 (16, 10), loss는 스칼라 하나" → 맞음.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — B=64로 새 SimpleCNN에 넣으면 flatten 뒤 shape은?</summary>
+<p>(64, 5408)이에요. 맨 앞만 64로 바뀌어요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q9. batch를 1에서 16으로 바꾸면 뭐가 바뀌어요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c14-10.html">다음 카드 → Q10. ReLU와 MaxPool2d는 뭘 해요? ★★</a><div class="pn"><a href="c14-08.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c14"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북·PPT · 실습3 노트북 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

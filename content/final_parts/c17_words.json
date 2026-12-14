@@ -1,0 +1,12 @@
+[
+{"term": "ResNet", "aka": ["Residual Network", "레즈넷"], "en": "Residual Network", "easy": "층 사이에 지름길(skip connection)을 단 블록을 쌓은 CNN이에요. 지름길 덕분에 아주 깊게 쌓아도 앞쪽 층까지 학습이 돼요. ResNet18은 18층짜리예요."},
+{"term": "skip connection", "aka": ["shortcut", "지름길 연결", "잔차 연결"], "en": "Skip connection", "easy": "층을 거친 결과 F(x)에 원래 입력 x를 더해 주는 길이에요(F(x) + x). shape이 같으면 x를 그대로(Identity), 다르면 1×1 Conv로 맞춰서 더해요."},
+{"term": "기울기 소실", "aka": ["vanishing gradient"], "en": "Vanishing gradient", "easy": "층이 아주 깊으면 앞쪽 층의 gradient가 0에 가깝게 작아지는 현상이에요. 그러면 w − lr × 0이라 앞쪽 weight가 거의 안 바뀌어 학습이 안 돼요."},
+{"term": "BasicBlock", "aka": ["residual block", "잔차 블록"], "en": "Basic block", "easy": "ResNet의 기본 블록이에요. conv1 → BN → ReLU → conv2 → BN → (+ shortcut) → ReLU 순서예요. shape은 첫 Conv(stride, 채널)에서만 바뀌어요."},
+{"term": "1×1 Conv shortcut", "aka": ["downsample", "1x1 conv"], "en": "Projection shortcut", "easy": "stride ≠ 1이거나 채널이 바뀔 때 지름길에 넣는 1×1 Conv + BN이에요. x의 채널과 가로세로를 F(x)에 맞춰 더할 수 있게 해요. torchvision에서는 downsample이라는 이름이에요."},
+{"term": "AdaptiveAvgPool2d", "aka": ["adaptive average pooling", "적응형 평균 풀링"], "en": "Adaptive average pooling", "easy": "AdaptiveAvgPool2d(1)은 채널마다 전체 값의 평균 하나만 남겨 가로세로를 무조건 1×1로 만들어요. 입력 크기가 바뀌어도 fc 입력 크기가 채널 수로 고정돼요. 파라미터는 0개예요."},
+{"term": "pretrained weight", "aka": ["사전학습 가중치", "pretrained", "IMAGENET1K_V1"], "en": "Pretrained weight", "easy": "큰 데이터(ImageNet)로 이미 학습해 둔 weight예요. models.resnet18(weights=weights)처럼 불러오거나, 모델을 만든 뒤 load_state_dict로 넣어요."},
+{"term": "전이학습", "aka": ["transfer learning"], "en": "Transfer learning", "easy": "남이 큰 데이터로 학습한 모델을 가져와 마지막 fc만 내 과제에 맞게 바꿔 학습하는 방법이에요. 내 데이터가 적어도 좋은 성능을 낼 수 있어요."},
+{"term": "fine-tuning", "aka": ["미세조정", "전체 학습"], "en": "Fine-tuning", "easy": "pretrained 값에서 출발해 모든 층을 조금씩 다시 학습하는 방법이에요. 노트북 A 방식으로 val 53.10%, 정확도는 높지만 느려요(97.6초)."},
+{"term": "freeze", "aka": ["고정", "얼리기"], "en": "Freeze", "easy": "requires_grad = False로 층을 얼려 학습 중 안 바뀌게 하는 거예요. 전부 얼린 뒤 fc를 바꿔야 새 fc(5,130개)만 학습돼요. 순서를 거꾸로 하면 0개가 돼요."}
+]

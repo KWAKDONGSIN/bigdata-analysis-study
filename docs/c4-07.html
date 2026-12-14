@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>오버라이딩 — 같은 이름 메서드를 자식이 새로 쓰기 ★★★ 시험 2번 · 빅데이터분석 시험공부</title>
 <meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
-<link rel="stylesheet" href="assets/style.css?v=16d0174b">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
 </head>
 <body>
 <header class="top"><div class="top-in">
 <a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
-<nav class="nav" aria-label="메뉴"><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
 </div></header>
 <main>
 <div class="crumb k5"><a href="index.html#c4">← 보드</a><span>클래스와 상속 · 7/12</span></div><h1>오버라이딩 — 같은 이름 메서드를 자식이 새로 쓰기 ★★★ 시험 2번</h1>
@@ -39,7 +39,7 @@ dog.speak()</div>
 <div class="code">Bori가 멍멍 짖습니다.</div>
 <div class="tw"><table>
   <tr><th style="width:36%">실행하는 줄</th><th>무슨 뜻</th></tr>
-  <tr><td><code>dog = Dog("Bori", "Poodle")</code></td><td>Dog의 <a class="w" href="words.html#w22" data-w="22">__init__</a> 실행. <code>super().__init__(name)</code>으로 부모가 name = "Bori" 저장, 이어서 breed = "Poodle" 저장</td></tr>
+  <tr><td><code>dog = Dog("Bori", "Poodle")</code></td><td>Dog의 <a class="w" href="words.html#w22" data-w="22">__init__</a> 실행. <code>super().__init__(name)</code>으로 부모가 name = "Bori" <a class="w" href="words.html#w161" data-w="161">저장</a>, 이어서 breed = "Poodle" 저장</td></tr>
   <tr><td><code>dog.speak()</code></td><td>Dog에 speak가 있으니 <b>자식 것</b>이 실행돼요. 부모의 speak는 실행되지 않아요</td></tr>
   <tr><td>출력</td><td><code>Bori가 멍멍 짖습니다.</code> 한 줄뿐이에요. "동물이 소리를 냅니다."는 찍히지 않아요</td></tr>
 </table></div>
@@ -48,7 +48,7 @@ dog.speak()</div>
   <tr><th style="width:50%">선택지</th><th>판정과 이유</th></tr>
   <tr><td>① dog.speak()은 부모와 자식의 speak()을 차례로 실행한다</td><td>틀림. 자식 것 <b>하나만</b> 실행돼요(부모 것은 호출하지 않아요)</td></tr>
   <tr><td>② 자식이 __init__()을 정의해도 부모의 __init__()은 항상 자동으로 실행된다</td><td>틀림. 자식이 정의하면 <b>자동 실행되지 않아서</b> <a class="w" href="words.html#w27" data-w="27">super()</a>로 불러야 해요</td></tr>
-  <tr><td>③ Dog가 speak()를 재정의했으므로 부모의 speak()은 더 이상 호출할 수 없다</td><td>틀림. Animal <a class="w" href="words.html#w18" data-w="18">객체</a>로는 부모 speak를 쓸 수 있고, 자식 안에서 <code>super().speak()</code>로도 부를 수 있어요</td></tr>
+  <tr><td>③ Dog가 speak()를 재정의했으므로 부모의 speak()은 더 <a class="w" href="words.html#w145" data-w="145">이상</a> 호출할 수 없다</td><td>틀림. Animal <a class="w" href="words.html#w18" data-w="18">객체</a>로는 부모 speak를 쓸 수 있고, 자식 안에서 <code>super().speak()</code>로도 부를 수 있어요</td></tr>
   <tr><td><b>④ super().__init__(name)은 부모의 <a class="w" href="words.html#w137" data-w="137">초기화</a> 메서드를 실행하며, dog.speak()은 자식이 재정의한 메서드를 실행한다</b></td><td><b>맞음 (<a class="w" href="words.html#w101" data-w="101">정답</a>)</b></td></tr>
   <tr><td>⑤ <a class="w" href="words.html#w23" data-w="23">상속</a>받은 메서드를 쓰려면 먼저 Animal 인스턴스를 별도로 만들어야 한다</td><td>틀림. Dog 객체가 상속받은 메서드를 이미 가지고 있어서 따로 만들 필요 없어요</td></tr>
 </table></div>
@@ -71,7 +71,7 @@ Dog("Bori").speak()</div>
 
 <div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"오버라이딩 — 같은 이름 메서드를 자식이 새로 쓰기 ★★★ 시험 2번"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c4-08.html">다음 카드 → __call__ — 객체를 함수처럼 부르기 ★★</a><div class="pn"><a href="c4-06.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c4"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 3~4주차 · Week03_Class_for_PyTorch(pdf, ipynb 업데이트본) · 빅데이터03(3주차)·빅데이터04(4주차) 녹취</p></div>
 </main>
-<script src="assets/words.js?v=16d0174b"></script>
-<script src="assets/app.js?v=16d0174b"></script>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
 </body>
 </html>

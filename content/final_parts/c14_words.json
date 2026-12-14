@@ -1,0 +1,12 @@
+[
+{"term": "CNN", "aka": ["합성곱 신경망", "Convolutional Neural Network"], "en": "Convolutional Neural Network", "easy": "이미지를 한 줄로 펴지 않고 (B, C, H, W) 모양 그대로 두고, 작은 kernel을 밀면서 이웃 픽셀끼리 계산해 무늬를 찾는 신경망이에요."},
+{"term": "합성곱", "aka": ["convolution", "컨볼루션"], "en": "Convolution", "easy": "kernel을 입력 위에 겹쳐 놓고 같은 자리끼리 곱해 모두 더하는 계산이에요. 그 합이 출력 한 칸이고, 한 칸씩 옮기며 반복해요."},
+{"term": "kernel", "aka": ["커널", "필터", "filter"], "en": "Kernel", "easy": "합성곱에서 입력 위를 미는 작은 숫자 판(예: 3×3)이에요. 값은 사람이 정하지 않고 학습으로 바뀌어요. 입력 채널이 여러 개면 kernel 하나가 직육면체(C_in×K×K)예요."},
+{"term": "feature map", "aka": ["특징 맵", "피처 맵"], "en": "Feature map", "easy": "kernel 하나를 입력 전체에 적용해서 나온 결과 한 장이에요. kernel이 C_out개면 feature map도 C_out장이에요. kernel과 헷갈리면 안 돼요."},
+{"term": "stride", "aka": ["스트라이드", "보폭"], "en": "Stride", "easy": "kernel을 한 번에 몇 칸씩 옮길지예요. 기본값은 1이고, 2면 출력 크기가 대략 절반이 돼요."},
+{"term": "padding", "aka": ["패딩"], "en": "Padding", "easy": "입력 가장자리에 0을 두르는 줄 수예요. 양쪽에 두르니까 공식에 2P로 들어가요. stride 1일 때 K=3이면 P=1, K=5면 P=2로 크기가 유지돼요."},
+{"term": "nn.Conv2d", "aka": ["Conv2d", "합성곱 층"], "en": "nn.Conv2d", "easy": "합성곱 층이에요. nn.Conv2d(in_channels, out_channels, kernel_size, stride=1, padding=0). weight는 (C_out, C_in, K, K), 파라미터는 C_out·C_in·K·K + C_out개예요."},
+{"term": "MaxPool2d", "aka": ["맥스풀링", "max pooling", "nn.MaxPool2d"], "en": "Max pooling", "easy": "정해진 칸(2×2)마다 가장 큰 값 하나만 남기는 층이에요. MaxPool2d(2)는 가로세로를 절반으로 줄이고 채널 수는 그대로이며 파라미터는 0개예요."},
+{"term": "채널", "aka": ["channel", "C"], "en": "Channel", "easy": "이미지나 feature map이 몇 장 겹쳐 있는지예요. 흑백은 1, 컬러(RGB)는 3이고, Conv 층을 지나면 out_channels 수가 돼요."},
+{"term": "가중치 공유", "aka": ["weight sharing"], "en": "Weight sharing", "easy": "같은 kernel을 이미지의 모든 위치에 똑같이 쓰는 것이에요. 그래서 Conv 층의 파라미터 수는 이미지 크기와 상관없어요."}
+]

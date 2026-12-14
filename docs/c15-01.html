@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q1. BatchNorm2d(배치 정규화)가 뭐예요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k5"><a href="index.html#c15">← 보드</a><span>BatchNorm·Dropout·CIFAR10·과제2 · 1/15</span></div><h1>Q1. BatchNorm2d(배치 정규화)가 뭐예요?</h1>
+<p><b>답.</b> Conv가 뽑아낸 값들을 <b><a class="w" href="words.html#w172" data-w="172">채널</a>마다 따로</b> 평균 0, 표준편차 1 근처로 맞춘 뒤, <a class="w" href="words.html#w135" data-w="135">학습</a>되는 두 숫자 γ(<a class="w" href="words.html#w176" data-w="176">감마</a>)를 곱하고 β(베타)를 더하는 층이에요.</p>
+<p>Conv 층을 지난 값은 채널마다 크기가 제멋대로예요. 어떤 채널은 0~1 사이, 어떤 채널은 100 근처일 수 있어요. 이렇게 들쭉날쭉하면 다음 층이 배우기 어려워요.</p>
+<p>그래서 통계 시간에 배운 <b>z-score(표준점수)</b>를 써요. (값 − 평균) ÷ 표준편차로 바꾸면 어떤 채널이든 0 근처로 모여요. 그런데 꼭 평균 0이 최선은 아닐 수 있어서, 모델이 스스로 크기(γ)와 위치(β)를 다시 고르게 해 둔 거예요.</p>
+<p><b>왜 쓰나요?</b> 층마다 값의 분포가 비슷해져서 학습이 빠르고 안정적이에요(Week07 PPT 18).</p>
+<div class="box def"><span class="t">한 줄 정의</span>
+<p><a class="w" href="words.html#w174" data-w="174">BatchNorm2d</a> = 채널마다 <a class="w" href="words.html#w114" data-w="114">batch</a> 안의 값을 z-score로 바꾸고 → ×γ + β. 순서는 <b>정규화 → 곱하기 γ → 더하기 β</b>예요.</p>
+</div>
+<div class="box eg"><span class="t">비유 — 반마다 다른 시험지 점수 맞추기</span>
+<p>1반은 100점 만점, 2반은 10점 만점 시험을 봤다면 점수를 그대로 비교할 수 없어요. 반마다 표준점수로 바꾸면 비교가 쉬워지죠. 채널이 "반"이고, BatchNorm은 반마다 따로 표준점수를 매기는 선생님이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"BatchNorm2d는 채널별로 batch의 평균과 분산으로 정규화한 뒤 학습 <a class="w" href="words.html#w7" data-w="7">파라미터</a> γ, β로 scale·shift한다." 보기에서 "γ, β는 사람이 정하는 <a class="w" href="words.html#w199" data-w="199">고정</a>값"이 나오면 틀린 말이에요. 둘 다 학습돼요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — BatchNorm에서 γ와 β 중 곱하는 것은 어느 쪽인가요?</summary>
+<p>γ(감마)예요. 정규화한 값에 γ를 곱하고 β를 더해요. 처음 값은 γ = 1, β = 0이라 처음에는 정규화 결과가 그대로 나가요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q1. BatchNorm2d(배치 정규화)가 뭐예요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c15-02.html">다음 카드 → Q2. &quot;채널마다, batch 전체에서&quot; 계산한다는 게 무슨 뜻이에요?</a><div class="pn"><a href="index.html#c15"><b>← 이전</b>보드로</a><a class="next" href="quiz.html#c15"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북 · 12/7 녹취 · 과제2 교수 풀이 · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

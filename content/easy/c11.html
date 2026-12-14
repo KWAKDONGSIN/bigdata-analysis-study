@@ -1,0 +1,419 @@
+<!-- 11장: 기말 코드 읽기 다리. train_one_epoch·evaluate·best 저장 루프를 읽는 데 필요한 파이썬·PyTorch 문법만 문답으로 설명해요 -->
+<h2>기말 코드 읽기 다리 — 파이썬·PyTorch 최소 문법</h2>
+<p class="lead">기말 코드는 거의 다 같은 세 덩어리예요. 한 epoch 학습 함수 <code>train_one_epoch</code>, 평가 함수 <code>evaluate</code>, 그리고 best 모델을 저장하는 epoch 반복문이에요. 이 장은 그 세 덩어리를 읽는 데 필요한 문법만 질문 13개로 풀어요. 리스트·인덱스·슬라이싱·range 같은 기초는 0장(왕초보 코드 읽기)에 있으니 막히면 그쪽을 먼저 보세요.</p>
+
+<div class="box eg"><span class="t">비유 — 같은 레시피 카드를 매주 꺼내 쓰기</span>
+<p>교수님은 두 함수를 "그냥 외우세요"라고 했어요(11/16). 요리로 치면 Week05에서 만든 레시피 카드(학습·평가 함수)를 Week06·07·08에서 그대로 꺼내 쓰고, 재료(모델)만 바꾸는 거예요. 그래서 카드에 쓰인 말(문법)만 읽을 줄 알면 기말 코드 대부분이 읽혀요.</p>
+</div>
+
+<h3>Q1. <code>def</code>와 <code>return</code>은 어떻게 읽어요? <span class="st">★★</span></h3>
+<p><b>답.</b> <code>def 이름(재료):</code>는 "이런 기계를 만들어 둔다"는 뜻이고, <code>return 값</code>은 "이 값을 들고 기계 밖으로 나간다"는 뜻이에요.</p>
+<p><b>함수(function)</b>는 재료를 넣으면 결과를 내주는 작은 기계예요. <code>def</code>로 만든 기계는 정의만 해 두면 아무 일도 안 하고, 이름을 불러야(호출해야) 그때 안쪽 줄이 실행돼요. 안쪽 줄은 한 칸 들여쓴 줄이에요.</p>
+<p>Week06의 <code>make_loaders</code>는 재료 칸에 <code>seed=42</code>, <code>batch_size=64</code>처럼 <b>기본값</b>이 적혀 있어요. 기본값은 "아무것도 안 넘기면 이 값을 쓴다"는 뜻이에요. 넘기면 넘긴 값이 기본값을 이겨요. 그리고 <code>return a, b</code>처럼 쉼표로 두 개를 돌려주면, 받는 쪽도 <code>a, b = ...</code>처럼 두 개로 받아요(이렇게 묶인 값을 <b>튜플</b>이라고 해요).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>커피 자판기예요. 아무 버튼도 안 누르면 기본 메뉴(seed 42, 64잔)가 나오고, 버튼을 누르면 고른 메뉴가 나와요. 그리고 자판기가 컵 두 개를 한꺼번에 내주면 두 손으로 받아요.</p>
+</div>
+<div class="code">def make_loaders(seed=42, batch_size=64):
+    train_loader = DataLoader(train_dataset, batch_size=batch_size, shuffle=True,
+                              generator=torch.Generator().manual_seed(seed))
+    val_loader = DataLoader(val_dataset, batch_size=batch_size, shuffle=False)
+    return train_loader, val_loader
+
+train_loader, val_loader = make_loaders()
+print(len(train_loader), len(val_loader))</div>
+<div class="code">79 16</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>def make_loaders(seed=42, batch_size=64):</code></td><td>make_loaders라는 기계를 정의해요. 재료 두 개에 기본값이 있어요. 끝의 콜론과 아래 들여쓰기가 규칙이에요</td></tr>
+  <tr><td><code>batch_size=batch_size</code></td><td>왼쪽은 DataLoader의 칸 이름, 오른쪽은 함수가 받은 값(64)이에요. 이름이 같아서 헷갈리지만 "칸 이름 = 넣을 값"이에요</td></tr>
+  <tr><td><code>return train_loader, val_loader</code></td><td>loader 두 개를 튜플로 묶어 돌려주고 함수를 끝내요</td></tr>
+  <tr><td><code>train_loader, val_loader = make_loaders()</code></td><td>재료를 안 넘겼으니 seed=42, batch_size=64로 실행해요. 돌려받은 두 개를 순서대로 두 변수에 나눠 넣어요</td></tr>
+  <tr><td><code>print(len(...), len(...))</code></td><td>train 5,000장, val 1,000장을 64씩 묶은 묶음 수예요(Week06 셀 10 출력)</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>① <code>make_loaders()</code>처럼 아무것도 안 넘기면 기본값, <code>make_loaders(batch_size=32)</code>면 그 칸만 32로 바뀌어요. ② <code>return a, b</code>는 받는 쪽도 변수 두 개예요. ③ def 덩어리는 호출될 때만 실행돼요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — def f(seed=42, batch_size=64): return seed, batch_size 일 때 f(7)의 결과는?</summary>
+<p><code>(7, 64)</code>예요. 순서대로 첫 칸 seed에 7이 들어가고, batch_size는 안 넘겼으니 기본값 64예요(torch 2.14 환경에서 실행 확인).</p></details>
+
+<h3>Q2. <code>return</code>을 빼먹으면 어떻게 돼요? <span class="st">★★★ 교수 강조</span></h3>
+<p><b>답.</b> 함수가 <code>None</code>(아무것도 없음)을 돌려줘요. 그래서 <code>train_loader, val_loader = make_loaders()</code>처럼 두 개로 받으려는 줄에서 에러가 나요.</p>
+<p>교수님이 11/30 수업에서 make_loaders를 설명하며 "중요"라고 짚은 곳이에요(11/30 06:51). 함수 안에서 loader를 아무리 잘 만들어도, return이 없으면 그 loader는 함수 안에만 있다가 사라져요. 밖으로 나오는 건 None 하나뿐이에요.</p>
+<p>None 하나를 두 칸으로 나눌 수는 없으니까 파이썬이 <code>TypeError: cannot unpack non-iterable NoneType object</code>라는 에러를 띄워요. 뜻은 "None은 여러 개로 풀 수 없다"예요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>주방에서 요리를 다 해 놓고 접시를 손님에게 내보내지 않은 것과 같아요. 요리(loader)는 주방 안에 있지만 손님 테이블(호출한 곳)에는 빈손(None)만 도착해요.</p>
+</div>
+<div class="code">def make_loaders(seed=42, batch_size=64):
+    train_loader = ...
+    val_loader = ...
+    # return 줄이 없음
+
+print(make_loaders())
+train_loader, val_loader = make_loaders()</div>
+<div class="code">None
+TypeError: cannot unpack non-iterable NoneType object</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>print(make_loaders())</code></td><td>return이 없으니 돌려받은 값은 None이고, 그걸 찍어요</td></tr>
+  <tr><td><code>train_loader, val_loader = make_loaders()</code></td><td>None 하나를 두 개로 나누려다 에러로 멈춰요</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"return이 없는 함수의 결과는 None"이라고 외워요. 빈칸 문제에서 함수 마지막 줄이 비어 있으면 거의 <code>return 값1, 값2</code>예요. <code>train_one_epoch</code>·<code>evaluate</code>의 마지막 줄도 <code>return total_loss / total_samples, total_correct / total_samples</code>예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — return 없이 print만 있는 함수를 r = f()로 부르면 r은?</summary>
+<p>None이에요. print는 화면에 보여 줄 뿐 값을 돌려주지 않아요.</p></details>
+
+<h3>Q3. <code>for x, y in loader:</code>는 무슨 뜻이에요? <span class="st">★★★</span></h3>
+<p><b>답.</b> "loader에서 batch를 하나씩 꺼내는데, 꺼낸 batch가 (입력, 정답) 짝이니까 x와 y로 나눠 받아라"예요. 반복 횟수는 batch 수 <code>len(loader)</code>예요.</p>
+<p><b>for</b>는 같은 일을 되풀이하는 명령이에요. <code>for 변수 in 묶음:</code>은 "묶음에서 하나씩 꺼내 변수에 넣고, 들여쓴 줄들을 한 번 실행" 하는 걸 묶음이 바닥날 때까지 반복해요.</p>
+<p>loader가 한 번에 꺼내 주는 것은 <code>(images, labels)</code> 두 개짜리 튜플이에요. 그래서 변수 두 개로 받아요. 이렇게 튜플을 여러 변수로 한 번에 나눠 받는 걸 <b>튜플 풀기(unpacking)</b>라고 해요. <code>x0, y0 = dataset[0]</code>, <code>train_loss, train_accuracy = train_one_epoch(...)</code>도 전부 같은 모양이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>택배 상자(batch)를 하나씩 뜯는데, 상자마다 "물건 봉투(x)"와 "송장(y)"이 들어 있어요. 상자를 열 때마다 왼손에 물건, 오른손에 송장을 쥐는 게 <code>for x, y in loader</code>예요. 상자 수만큼 반복해요.</p>
+</div>
+<div class="code">train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)   # 5,000장
+count = 0
+for x, y in train_loader:
+    count += 1
+print(count, len(train_loader))
+print(tuple(x.shape), tuple(y.shape))</div>
+<div class="code">79 79
+(8, 1, 28, 28) (8,)</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>for x, y in train_loader:</code></td><td>batch를 하나 꺼내 x(이미지 묶음)와 y(정답 묶음)로 나눠 받아요. 79번 돌아요</td></tr>
+  <tr><td><code>count += 1</code></td><td>한 바퀴 돌 때마다 1씩 세요(Q4에서 자세히)</td></tr>
+  <tr><td><code>print(count, len(train_loader))</code></td><td>반복 횟수와 batch 수가 같아요. 79 = 5,000 ÷ 64 올림</td></tr>
+  <tr><td><code>print(x.shape, y.shape)</code></td><td>반복이 끝난 뒤 x, y에는 <b>마지막 batch</b>가 남아 있어요. 5,000 − 64×78 = 8장이에요</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"안쪽 for는 batch 수만큼 돈다"(10/19 수업). 반복 횟수를 물으면 sample 수가 아니라 <code>len(loader)</code> = 올림(N ÷ B)을 골라요. 바깥 epoch 반복까지 있으면 총 step 수 = epoch 수 × batch 수예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 1,000장, batch_size 64인 val_loader로 for x, y in val_loader를 돌면 몇 번 도나요?</summary>
+<p>16번이에요. 64 × 15 = 960이라 나머지 40장이 한 묶음 더 생겨 15 + 1 = 16이에요(torch 확인).</p></details>
+
+<h3>Q4. <code>+=</code>와 <code>total_loss = 0.0</code>은 왜 있어요? <span class="st">★★</span></h3>
+<p><b>답.</b> <code>a += b</code>는 <code>a = a + b</code>를 줄여 쓴 거예요. 반복문 앞에서 0으로 시작한 상자에 batch마다 값을 계속 더해 쌓는(누적하는) 데 써요.</p>
+<p>학습 함수 맨 위에는 <code>total_loss = 0.0</code>, <code>total_correct = 0</code>, <code>total_samples = 0</code> 세 줄이 있어요. 이번 epoch의 장부를 0에서 시작한다는 뜻이에요. 그리고 for 안에서 batch마다 <code>+=</code>로 더해요.</p>
+<p>왜 <code>loss.item() * n</code>을 더할까요? <code>loss</code>는 batch 안의 <b>평균</b>이라서, 평균에 sample 수 n을 곱해야 그 batch의 <b>합</b>이 돼요. 합을 다 모은 뒤 마지막에 전체 sample 수로 나누면 공정한 epoch 평균이 나와요(12장 Q12에서 더 자세히).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>가계부예요. 월초에 합계 칸을 0으로 비우고(<code>= 0</code>), 영수증이 올 때마다 금액을 더해 적어요(<code>+=</code>). 월말에 합계를 영수증 수로 나누면 평균이에요.</p>
+</div>
+<div class="code">total_loss = 0.0
+total_samples = 0
+for loss_value, n in [(0.5, 64), (0.5, 64), (1.0, 8)]:
+    total_loss += loss_value * n
+    total_samples += n
+print(total_loss, total_samples, round(total_loss / total_samples, 4))</div>
+<div class="code">72.0 136 0.5294</div>
+<table>
+  <tr><th style="width:12%">바퀴</th><th>loss_value, n</th><th>total_loss</th><th>total_samples</th></tr>
+  <tr><td>시작</td><td>-</td><td>0.0</td><td>0</td></tr>
+  <tr><td>1</td><td>0.5, 64</td><td>0 + 32 = 32.0</td><td>64</td></tr>
+  <tr><td>2</td><td>0.5, 64</td><td>32 + 32 = 64.0</td><td>128</td></tr>
+  <tr><td>3</td><td>1.0, 8</td><td>64 + 8 = 72.0</td><td>136</td></tr>
+</table>
+<p>손풀이는 세 줄이에요. 공식 (Σ 평균×n) ÷ Σn → 대입 (0.5×64 + 0.5×64 + 1.0×8) ÷ (64+64+8) = 72 ÷ 136 → 답 0.5294. batch 평균 셋을 그냥 평균하면 (0.5+0.5+1.0) ÷ 3 = 0.6667로 달라요.</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p><code>+=</code> 문제는 바퀴표(위 표)를 그려서 풀어요. "0으로 시작 → 바퀴마다 더하기 → 끝에 나누기" 순서예요. 선택지에 "그냥 평균" 값(0.6667)이 함정으로 같이 나와요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — c = 0 다음에 for 문이 5번 돌며 c += 2를 하면 c는?</summary>
+<p>10이에요. 0에서 2씩 다섯 번 더해요.</p></details>
+
+<h3>Q5. <code>history["val_accuracy"].append(v)</code>는 어떻게 읽어요? <span class="st">★★</span></h3>
+<p><b>답.</b> <code>history</code>라는 사전(딕셔너리)에서 "val_accuracy"라는 이름표가 붙은 리스트를 꺼내, 그 끝에 v를 덧붙여요.</p>
+<p><b>딕셔너리(dict)</b>는 중괄호 <code>{ }</code> 안에 <b>이름표(키, key)와 값</b>을 짝으로 담은 상자예요. 리스트는 0, 1, 2 같은 번호로 꺼내지만, 딕셔너리는 이름표 글자로 꺼내요. <code>d["이름표"]</code> 모양이에요.</p>
+<p>Week06 학습 루프는 곡선을 그리려고 네 가지 기록을 한 딕셔너리에 모아요. 값마다 빈 리스트 <code>[]</code>로 시작해서 epoch마다 <code>.append()</code>로 하나씩 덧붙여요. epoch이 20번 돌면 각 리스트 길이는 20이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>서랍장이에요. 서랍마다 이름표(train_loss, val_accuracy…)가 붙어 있고, 서랍 안에는 기록 카드가 순서대로 쌓여요. <code>history["val_accuracy"]</code>는 "val_accuracy 서랍 열기", <code>.append(v)</code>는 "맨 뒤에 카드 한 장 넣기"예요.</p>
+</div>
+<div class="code">history = {"train_loss": [], "val_accuracy": []}
+history["val_accuracy"].append(0.65)
+history["val_accuracy"].append(0.704)
+print(history)
+print(len(history["val_accuracy"]), history["val_accuracy"][-1])</div>
+<div class="code">{'train_loss': [], 'val_accuracy': [0.65, 0.704]}
+2 0.704</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>{"train_loss": [], "val_accuracy": []}</code></td><td>이름표 두 개, 값은 둘 다 빈 리스트인 딕셔너리를 만들어요</td></tr>
+  <tr><td><code>history["val_accuracy"].append(0.65)</code></td><td>val_accuracy 리스트 끝에 0.65를 덧붙여요</td></tr>
+  <tr><td><code>len(history["val_accuracy"])</code></td><td>그 리스트의 길이 2. train_loss 리스트는 손대지 않아 그대로 비어 있어요</td></tr>
+  <tr><td><code>history["val_accuracy"][-1]</code></td><td>그 리스트의 마지막 칸 0.704</td></tr>
+</table>
+<p>accuracy는 리스트에 <b>비율(0~1)</b>로 들어가요. 화면에 65.00%로 찍혀도 리스트에는 0.65예요(Week05 셀 47 출력 <code>[0.65, 0.704, 0.7435]</code>).</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"리스트 길이 = 실제로 돈 epoch 수"예요. 중간에 <code>break</code>로 멈추면 멈춘 epoch까지만 들어가요. Week07 실습 4의 <code>best_overall["epoch"]</code>도 같은 딕셔너리 꺼내기예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — d = {"a": [1, 2]} 다음에 d["a"].append(3)을 하면 len(d["a"])는?</summary>
+<p>3이에요. "a" 서랍의 리스트가 [1, 2, 3]이 돼요.</p></details>
+
+<h3>Q6. <code>improved = val_accuracy &gt; best_accuracy</code>와 <code>if improved:</code>는? <span class="st">★★★ 시험 단골</span></h3>
+<p><b>답.</b> 비교 결과(True 또는 False)를 improved에 넣고, True일 때만 아래 들여쓴 줄(최고 기록 갱신, 파일 저장)을 실행해요.</p>
+<p><code>&gt;</code>는 "크다"이고 <b>같으면 False</b>예요. <code>&gt;=</code>는 "크거나 같다"라서 같아도 True예요. best 저장 코드는 <code>&gt;</code>를 써서 <b>동점이면 먼저 기록한 epoch을 남겨요</b>(Week06 셀 19, PPT 6). 그리고 비교 대상은 train이 아니라 <b>validation</b> accuracy예요(11/30 41:45 "요게 중요해요").</p>
+<p>처음 값 <code>best_accuracy = -1.0</code>도 이유가 있어요. accuracy는 0~1 사이라 첫 epoch은 무조건 −1보다 커서 반드시 한 번은 저장돼요(11/30 43:58).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>운동회 최고 기록판이에요. 새 기록이 지금 기록보다 <b>더 좋아야만</b> 기록판을 고쳐 써요. 똑같은 기록이 나오면 먼저 세운 사람 이름이 그대로 남아요. 기록판 처음 값을 −1로 두면 첫 선수는 무조건 이름이 올라가요.</p>
+</div>
+<div class="code">best_accuracy = -1.0
+best_epoch = 0
+for epoch, val_accuracy in enumerate([0.70, 0.75, 0.75, 0.74], start=1):
+    improved = val_accuracy &gt; best_accuracy
+    if improved:
+        best_accuracy = val_accuracy
+        best_epoch = epoch
+    mark = " ← best 저장" if improved else ""
+    print(epoch, val_accuracy, mark)
+print("best_epoch =", best_epoch)</div>
+<div class="code">1 0.7  ← best 저장
+2 0.75  ← best 저장
+3 0.75
+4 0.74
+best_epoch = 2</div>
+<table>
+  <tr><th style="width:12%">epoch</th><th>val acc</th><th>&gt; best ?</th><th>best_accuracy / best_epoch</th></tr>
+  <tr><td>1</td><td>0.70</td><td>0.70 &gt; −1.0 → True</td><td>0.70 / 1 (저장)</td></tr>
+  <tr><td>2</td><td>0.75</td><td>0.75 &gt; 0.70 → True</td><td>0.75 / 2 (저장)</td></tr>
+  <tr><td>3</td><td>0.75</td><td>0.75 &gt; 0.75 → <b>False</b></td><td>그대로 0.75 / 2</td></tr>
+  <tr><td>4</td><td>0.74</td><td>0.74 &gt; 0.75 → False</td><td>그대로 0.75 / 2</td></tr>
+</table>
+<p><code>enumerate(리스트, start=1)</code>은 "번호(1부터)와 값을 짝으로 꺼내 주는 도구"예요. 실제 노트북은 <code>for epoch in range(1, epochs + 1):</code>로 epoch 번호를 1부터 세요. 마지막 줄 <code>mark = " ← best 저장" if improved else ""</code>는 <b>한 줄 if</b>예요. "improved가 True면 앞의 글자, 아니면 빈 글자"를 골라요.</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>val acc 목록이 나오면 위 표처럼 epoch마다 "&gt; best?"를 적어요. <code>&gt;</code>면 동점은 저장 안 함(먼저 것 유지), <code>&gt;=</code>면 동점도 저장(나중 것으로 덮어씀). 위 예를 <code>&gt;=</code>로 바꾸면 best_epoch 3, 저장 3번이에요(torch 환경 실행 확인).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — val acc가 0.80, 0.82, 0.82, 0.81이고 &gt;를 쓰면 best_epoch과 저장 횟수는?</summary>
+<p>best_epoch 2, 저장 2번이에요. 3 epoch의 0.82는 동점이라 &gt;가 False예요.</p></details>
+
+<h3>Q7. <code>f"{val_acc:.2%}"</code> 같은 글자는 어떻게 읽어요? <span class="st">★★</span></h3>
+<p><b>답.</b> f-string 중괄호 안의 콜론 뒤는 "어떤 모양으로 찍을지"예요. <code>.2%</code>는 100을 곱해 소수 둘째 자리까지 퍼센트로, <code>.4f</code>는 소수 넷째 자리까지, <code>2d</code>는 정수를 두 칸 너비로 찍어요.</p>
+<p>따옴표 앞에 <b>f</b>를 붙인 글자를 f-string이라고 해요. 중괄호 <code>{ }</code> 자리에 변수 값이 들어가요(0장 0-3). 기말 코드는 여기에 <b>찍는 모양</b>까지 붙여서 써요.</p>
+<p>가장 헷갈리는 건 <code>%</code>예요. 리스트에는 0.828로 들어 있는데 화면에는 82.80%로 보여요. 값이 바뀐 게 아니라 찍는 모양만 바뀐 거예요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>같은 숫자를 영수증에 찍을 때 "원 단위로", "소수 둘째까지", "퍼센트로" 중 무엇으로 찍을지 고르는 인쇄 설정이에요. 숫자 자체는 그대로예요.</p>
+</div>
+<div class="code">val_acc = 0.828
+loss = 1.23456
+epoch = 5
+print(f"{val_acc:.2%}")
+print(f"{loss:.4f}")
+print(f"[{epoch:2d}]")
+print(f"Epoch {epoch:2d}/20: val acc={0.7544:.2%}")</div>
+<div class="code">82.80%
+1.2346
+[ 5]
+Epoch  5/20: val acc=75.44%</div>
+<table>
+  <tr><th style="width:34%">모양</th><th>무슨 뜻</th><th>예</th></tr>
+  <tr><td><code>:.2%</code></td><td>× 100, 소수 둘째 자리, 뒤에 %</td><td>0.828 → <code>82.80%</code></td></tr>
+  <tr><td><code>:.4f</code></td><td>소수 넷째 자리까지(반올림)</td><td>1.23456 → <code>1.2346</code></td></tr>
+  <tr><td><code>:2d</code></td><td>정수를 2칸 너비로. 한 자리면 앞에 빈칸</td><td>5 → <code> 5</code>, 12 → <code>12</code></td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>출력에 82.80%가 보여도 변수 값은 0.828이에요. 그래서 조기 종료 기준은 <code>if val_accuracy &gt;= 0.99</code>처럼 <b>비율</b>로 써요(99가 아니에요).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — f"{0.0712:.2%}"는 무엇을 찍나요?</summary>
+<p><code>7.12%</code>예요. 0.0712 × 100 = 7.12에 % 기호가 붙어요.</p></details>
+
+<h3>Q8. <code>class</code>, <code>self</code>, <code>__init__</code>, <code>super().__init__()</code>, <code>forward</code>는 어떻게 읽어요? <span class="st">★★★</span></h3>
+<p><b>답.</b> <code>class</code>는 모델의 설계도, <code>__init__</code>은 "만들 때 부품(층) 준비", <code>forward</code>는 "데이터가 지나가는 순서", <code>self</code>는 "이 모델 자신", <code>super().__init__()</code>은 "부모(nn.Module)의 준비 작업 먼저"예요.</p>
+<p><b>클래스(class)</b>는 설계도이고, <code>model = MLP()</code>처럼 설계도로 실제 물건(인스턴스)을 하나 만들어요. 만드는 순간 <code>__init__</code>이 한 번 실행돼서 층을 <code>self.fc = nn.Linear(...)</code>처럼 모델에 붙여 둬요. <code>self.</code>이 붙어야 "이 모델의 부품"으로 등록돼요.</p>
+<p><code>super().__init__()</code>은 nn.Module이 해야 할 기본 준비(부품 목록 장부 만들기)를 먼저 하라는 줄이에요. 빠지면 층을 붙이는 순간 <code>AttributeError: cannot assign module before Module.__init__() call</code> 에러가 나요(torch 2.14 확인). 그리고 <b><code>model(x)</code>라고 쓰면 PyTorch가 알아서 <code>forward(x)</code>를 불러요</b>(중간 9번).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>제빵 공장이에요. 설계도(class)로 공장(model)을 세울 때 기계(층)를 설치하는 게 <code>__init__</code>, 반죽(x)이 기계를 거치는 순서가 <code>forward</code>예요. 공장 문에 반죽을 넣으면(<code>model(x)</code>) 정해진 순서대로 빵(logits)이 나와요. <code>super().__init__()</code>은 공장 허가증부터 받는 단계예요.</p>
+</div>
+<div class="code">class LinearClassifier(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.flatten = nn.Flatten()
+        self.fc = nn.Linear(784, 10)
+
+    def forward(self, x):
+        x = self.flatten(x)
+        return self.fc(x)
+
+model = LinearClassifier()
+x = torch.zeros(64, 1, 28, 28)
+logits = model(x)
+print(tuple(logits.shape))</div>
+<div class="code">(64, 10)</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>class LinearClassifier(nn.Module):</code></td><td>nn.Module을 물려받는(상속) 설계도예요</td></tr>
+  <tr><td><code>def __init__(self):</code></td><td>모델을 만들 때 한 번 실행돼요</td></tr>
+  <tr><td><code>super().__init__()</code></td><td>부모 준비 먼저. 반드시 층 등록보다 위에 있어야 해요</td></tr>
+  <tr><td><code>self.fc = nn.Linear(784, 10)</code></td><td>784칸을 10칸으로 바꾸는 층을 이 모델의 부품으로 붙여요</td></tr>
+  <tr><td><code>def forward(self, x):</code></td><td>x가 지나가는 길. (64,1,28,28) → flatten → (64,784) → fc → (64,10)</td></tr>
+  <tr><td><code>logits = model(x)</code></td><td>forward를 직접 안 써도 model(x)가 forward를 불러요</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>① 층은 <code>__init__</code>에서 만들고 <code>forward</code>에서 써요. ② <code>model(x)</code> = forward 실행. ③ <code>super().__init__()</code> 빈칸이 나오면 이것이에요. ④ 마지막 Linear의 출력 칸 수 = 클래스 수(FashionMNIST는 10).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 위 모델에 x = torch.zeros(8, 1, 28, 28)을 넣으면 출력 shape은?</summary>
+<p>(8, 10)이에요. 맨 앞 batch 크기 8은 그대로이고 마지막이 클래스 수 10이에요.</p></details>
+
+<h3>Q9. <code>with torch.no_grad():</code>는 무슨 뜻이에요? <span class="st">★★</span></h3>
+<p><b>답.</b> "아래 들여쓴 블록 안에서만 기울기(gradient) 기록을 끄고 계산해라"예요. 평가 함수 <code>evaluate</code>에서 써요.</p>
+<p><b>with</b>는 "이 블록 안에서만 특별한 설정을 켜고, 블록이 끝나면 원래대로"라는 문법이에요. 그래서 evaluate의 for 문이 한 칸 더 들여쓰기 돼 있어요.</p>
+<p>평가할 때는 가중치를 고치지 않으니 기울기를 계산할 필요가 없어요. 끄면 메모리와 시간이 줄어요. 주의할 점은 <code>model.eval()</code>만으로는 기울기가 꺼지지 않는다는 거예요(노트북 셀 43 주석 "eval() 자체가 기울기 계산을 끄는 것은 아님"). 둘은 하는 일이 달라서 둘 다 써요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>실험실의 "기록 금지 구역"이에요. 이 구역 안에서는 측정만 하고 실험 노트(기울기 계산 기록)를 남기지 않아요. 구역을 나가면 다시 기록해요.</p>
+</div>
+<div class="code">model.eval()
+print(model(x).requires_grad)
+with torch.no_grad():
+    print(model(x).requires_grad)</div>
+<div class="code">True
+False</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>model.eval()</code></td><td>평가 모드로 바꾸기만 해요. 기울기 기록은 그대로 켜져 있어서 True</td></tr>
+  <tr><td><code>with torch.no_grad():</code></td><td>이 블록 안에서만 기록을 꺼요</td></tr>
+  <tr><td>안쪽 <code>print(...)</code></td><td>기록이 꺼져 False</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"model.eval()을 호출하면 gradient 계산이 꺼진다"는 <b>틀린 보기</b>예요. 기울기를 끄는 건 <code>torch.no_grad()</code>, 모드(Dropout·BatchNorm 동작)를 바꾸는 건 <code>model.eval()</code>이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — evaluate 함수에서 for 문이 train_one_epoch보다 한 칸 더 들여쓰기 된 이유는?</summary>
+<p><code>with torch.no_grad():</code> 블록 안에 들어가 있어서예요.</p></details>
+
+<h3>Q10. 텐서 shape <code>(B, C, H, W)</code>와 <code>.to(device)</code>는 어떻게 읽어요? <span class="st">★★★</span></h3>
+<p><b>답.</b> 이미지 batch는 (몇 장, 채널 수, 세로, 가로) 순서예요. FashionMNIST batch는 (64, 1, 28, 28), 정답은 (64,)예요. <code>.to(device)</code>는 장치(CPU·GPU)만 옮기고 shape은 그대로예요.</p>
+<p><b>shape</b>은 텐서(숫자 상자)의 모양이에요. 맨 앞이 batch 크기 B, 그다음 채널 C(흑백 1, 컬러 3), 세로 H, 가로 W예요. <code>x.shape[0]</code>이나 <code>x.size(0)</code>은 맨 앞 칸, 곧 이 batch의 sample 수예요. 학습 함수의 <code>n = y.size(0)</code>이 이거예요.</p>
+<p><code>x = x.to(device)</code>는 데이터를 모델이 있는 장치로 옮겨요. 모델과 데이터가 다른 장치에 있으면 에러가 나서 x와 y를 둘 다 옮겨요(중간 14번).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>(64, 1, 28, 28)은 "사진 64장, 장마다 색 판 1장, 판마다 28줄 × 28칸"이에요. <code>.to(device)</code>는 그 사진 묶음을 다른 책상(GPU)으로 옮기는 것뿐이라 사진 장수와 크기는 안 바뀌어요.</p>
+</div>
+<div class="code">x = torch.zeros(64, 1, 28, 28)
+y = torch.zeros(64, dtype=torch.long)
+print(x.shape[0], x.size(0), tuple(x[0].shape))
+print(tuple(y.shape), y.dtype)
+print(tuple(x.to("cpu").shape))</div>
+<div class="code">64 64 (1, 28, 28)
+(64,) torch.int64
+(64, 1, 28, 28)</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>x.shape[0]</code>, <code>x.size(0)</code></td><td>맨 앞 칸 = batch 크기 64</td></tr>
+  <tr><td><code>x[0].shape</code></td><td>batch에서 사진 한 장 꺼내면 앞 칸이 빠져 (1, 28, 28)</td></tr>
+  <tr><td><code>y.shape</code>, <code>y.dtype</code></td><td>정답은 칸이 하나인 (64,), 정수 int64</td></tr>
+  <tr><td><code>x.to("cpu").shape</code></td><td>장치만 옮겨서 모양은 그대로</td></tr>
+</table>
+<p><code>(64,)</code>처럼 쉼표가 붙은 건 "숫자 64개가 한 줄로 있다"는 뜻이에요(0장 튜플 설명).</p>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>shape 문제는 "맨 앞 = batch, 맨 뒤 = 가로 또는 클래스 수"부터 맞춰 보고 선택지를 지워요. 마지막 batch는 B보다 작을 수 있어서 <code>n = y.size(0)</code>으로 매번 실제 개수를 세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 컬러 32×32 사진 16장 batch의 shape은?</summary>
+<p>(16, 3, 32, 32)예요. 컬러라 채널이 3이에요.</p></details>
+
+<h3>Q11. <code>.item()</code>, <code>.argmax(dim=1)</code>, <code>(pred == y).sum().item()</code>은? <span class="st">★★★</span></h3>
+<p><b>답.</b> <code>.item()</code>은 값 하나짜리 텐서에서 파이썬 숫자를 꺼내요. <code>.argmax(dim=1)</code>은 행(sample)마다 가장 큰 칸의 <b>번호</b>를 줘요. <code>(pred == y).sum().item()</code>은 맞힌 개수예요.</p>
+<p><code>loss</code>는 <code>tensor(0.7500)</code>처럼 텐서로 나와요. 합계 장부에 더할 때는 <code>loss.item()</code>으로 그냥 숫자 0.75를 꺼내 써요.</p>
+<p>모델 출력 logits는 (B, C) 표예요. 행이 사진, 열이 클래스 점수예요. <code>dim=1</code>은 "열 방향으로, 곧 한 행 안에서" 가장 큰 칸을 찾으라는 뜻이라 결과는 (B,)예요. 그다음 <code>pred == y</code>는 칸마다 True/False를 내고, True를 1로 쳐서 더하면 맞힌 수가 돼요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>학생 4명의 과목별 점수표에서 "학생마다 가장 잘한 과목 번호"를 뽑는 게 argmax(dim=1)이에요. 그 번호를 정답지와 대조해 동그라미 개수를 세면 <code>(pred == y).sum()</code>이에요.</p>
+</div>
+<div class="code">logits = torch.tensor([[0.2, 1.5, -0.3],
+                       [2.0, 0.1,  0.4],
+                       [0.0, 0.3,  0.9],
+                       [1.1, 1.0, -2.0]])
+y = torch.tensor([1, 0, 2, 1])
+pred = logits.argmax(dim=1)
+correct = (pred == y).sum().item()
+print(pred)
+print(pred == y)
+print(correct, correct / len(y))</div>
+<div class="code">tensor([1, 0, 2, 0])
+tensor([ True,  True,  True, False])
+3 0.75</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>logits.argmax(dim=1)</code></td><td>행마다 최댓값 위치. 1.5는 1번, 2.0은 0번, 0.9는 2번, 1.1은 0번 → [1, 0, 2, 0]</td></tr>
+  <tr><td><code>pred == y</code></td><td>[1,0,2,0]과 [1,0,2,1]을 칸마다 비교. 마지막만 False</td></tr>
+  <tr><td><code>.sum().item()</code></td><td>True 3개 → tensor(3) → 숫자 3</td></tr>
+  <tr><td><code>correct / len(y)</code></td><td>3 ÷ 4 = 0.75 (accuracy)</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>argmax는 <b>값이 아니라 위치(번호)</b>를 돌려줘요. <code>dim=1</code>이면 (B, C) → (B,). <code>dim=0</code>으로 잘못 쓰면 열마다 골라 (C,)가 나와요(위 예에서 <code>tensor([1, 0, 2])</code>). 손풀이는 "행마다 가장 큰 칸에 동그라미 → 정답과 대조 → 개수 ÷ 전체" 순서예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — logits가 (64, 10)일 때 logits.argmax(dim=1)의 shape은?</summary>
+<p>(64,)예요. 사진 64장마다 번호 하나씩이에요.</p></details>
+
+<h3>Q12. <code>sum(p.numel() for p in model.parameters())</code>는? <span class="st">★★</span></h3>
+<p><b>답.</b> 모델의 파라미터(weight, bias) 텐서를 하나씩 꺼내 원소 수를 세고, 그걸 전부 더한 총 파라미터 수예요.</p>
+<p><code>model.parameters()</code>는 모델이 가진 학습 숫자 묶음(텐서)을 하나씩 내줘요. <code>p.numel()</code>은 그 텐서의 원소 개수(number of elements, shape의 곱)예요. 괄호 안의 <code>... for p in ...</code>은 "p를 바꿔 가며 앞의 값을 만들어 내라"는 한 줄 반복이고, 바깥 <code>sum(...)</code>이 그걸 다 더해요.</p>
+<p>교수님은 이 줄을 "거의 공식처럼 쓰이는" 코드라고 했어요(11/30 27:51). 손계산은 Linear(in, out)마다 in × out + out이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>창고의 상자(파라미터 텐서)를 하나씩 열어 안의 물건 개수를 세고 전부 더하는 재고 조사예요.</p>
+</div>
+<div class="code">model = LinearClassifier()          # Flatten → Linear(784, 10)
+print(sum(p.numel() for p in model.parameters()))
+
+mlp = nn.Sequential(nn.Flatten(), nn.Linear(784, 128), nn.ReLU(), nn.Linear(128, 10))
+print(sum(p.numel() for p in mlp.parameters()))</div>
+<div class="code">7850
+101770</div>
+<table>
+  <tr><th style="width:42%">계산</th><th>세 줄 손풀이</th></tr>
+  <tr><td>Linear(784, 10)</td><td>공식 in×out+out → 784×10 + 10 → <b>7,850</b></td></tr>
+  <tr><td>MLP 784→128→10</td><td>(784×128+128) + (128×10+10) → 100,480 + 1,290 → <b>101,770</b></td></tr>
+  <tr><td>Flatten, ReLU</td><td>파라미터 0개라 더할 것이 없어요</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>Linear 하나 = in × out + out. 층이 여럿이면 층마다 구해서 더해요. Flatten·ReLU·MaxPool은 0개예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — nn.Linear(3, 2)의 파라미터 수는?</summary>
+<p>8개예요. 3 × 2 + 2 = 8(torch 확인).</p></details>
+
+<h3>Q13. 이제 <code>train_one_epoch</code> 전체를 읽을 수 있나요? <span class="st">★★★ 외우기</span></h3>
+<p><b>답.</b> 네. 지금까지 본 문법을 모으면 19줄이 전부 읽혀요. 줄마다 어떤 질문에서 배웠는지 옆에 적어 두었어요.</p>
+<p>교수님이 "어떤 클래시피케이션에서도 쓸 수 있는 트레이닝 함수예요. 그냥 외우세요"라고 한 함수예요(11/16 37:39). 평가 함수 <code>evaluate</code>는 이것에서 optimizer 인자와 세 줄(zero_grad, backward, step)을 빼고, <code>model.eval()</code>과 <code>with torch.no_grad():</code>를 넣은 판이에요(12장 Q13).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>한 epoch은 문제집 한 권을 다 푸는 일이에요. 장부를 비우고(0), 한 쪽(batch)씩 풀고 채점하고 틀린 걸 고치고(5단계), 점수를 장부에 쌓은 뒤(+=), 마지막에 평균 점수를 내요(return).</p>
+</div>
+<div class="code">def train_one_epoch(model, data_loader, criterion, optimizer, device):
+    model.train()
+    total_loss = 0.0
+    total_correct = 0
+    total_samples = 0
+    for x, y in data_loader:
+        x = x.to(device)
+        y = y.to(device)
+        optimizer.zero_grad()
+        logits = model(x)
+        loss = criterion(logits, y)
+        loss.backward()
+        optimizer.step()
+        n = y.size(0)
+        total_loss += loss.item() * n
+        predictions = logits.argmax(dim=1)
+        total_correct += (predictions == y).sum().item()
+        total_samples += n
+    return total_loss / total_samples, total_correct / total_samples</div>
+<table>
+  <tr><th style="width:44%">코드 줄</th><th>무슨 뜻 (배운 곳)</th></tr>
+  <tr><td><code>def train_one_epoch(...):</code></td><td>재료 5개를 받는 함수 정의 (Q1)</td></tr>
+  <tr><td><code>model.train()</code></td><td>학습 모드로. evaluate 뒤에 돌아왔을 때를 위해 매번 불러요</td></tr>
+  <tr><td><code>total_... = 0</code> 세 줄</td><td>이번 epoch 장부를 0으로 (Q4)</td></tr>
+  <tr><td><code>for x, y in data_loader:</code></td><td>batch 수만큼 반복, 튜플 풀기 (Q3)</td></tr>
+  <tr><td><code>x = x.to(device)</code></td><td>모델과 같은 장치로 (Q10)</td></tr>
+  <tr><td><code>optimizer.zero_grad()</code></td><td>지난 batch의 기울기 지우기. backward는 기울기를 더해 쌓기 때문이에요</td></tr>
+  <tr><td><code>logits = model(x)</code></td><td>forward 실행, (B, 10) (Q8)</td></tr>
+  <tr><td><code>loss = criterion(logits, y)</code></td><td>batch 평균 loss 숫자 하나 (12장 Q9)</td></tr>
+  <tr><td><code>loss.backward()</code> / <code>optimizer.step()</code></td><td>기울기 계산 / 가중치 고치기</td></tr>
+  <tr><td><code>n = y.size(0)</code></td><td>이 batch의 실제 sample 수 (Q10)</td></tr>
+  <tr><td><code>total_loss += loss.item() * n</code></td><td>평균 × n = 이 batch loss 합을 누적 (Q4, Q11)</td></tr>
+  <tr><td><code>logits.argmax(dim=1)</code>, <code>(… == y).sum().item()</code></td><td>예측 번호, 맞힌 수 누적 (Q11)</td></tr>
+  <tr><td><code>return a / b, c / b</code></td><td>(epoch 평균 loss, accuracy 0~1) 튜플로 돌려줘요 (Q1·Q2)</td></tr>
+</table>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>빈칸 단골 자리는 <code>optimizer</code>(인자), <code>train()</code>, <code>zero_grad()</code>, <code>backward()</code>, <code>step()</code>, <code>item()</code>, <code>argmax(dim=1)</code>, <code>total_samples</code>예요. 백지에 이 함수를 두 번 써 보고 위 코드와 대조하세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 이 함수를 train_loss, train_acc = train_one_epoch(...)로 받을 수 있는 이유는?</summary>
+<p>마지막 줄 return이 값 두 개를 튜플로 돌려주기 때문이에요. 그래서 변수 두 개로 나눠 받아요.</p></details>
+
+<div class="box tip"><span class="t">이 장 3줄 요약</span>
+<ul>
+  <li>def는 정의, 호출해야 실행돼요. return이 없으면 None이 나와서 <code>a, b = make_loaders()</code>가 에러예요. 기본값은 안 넘기면 쓰는 값이에요.</li>
+  <li><code>for x, y in loader</code>는 batch 수만큼 돌며 (입력, 정답)을 나눠 받고, <code>+=</code>로 장부에 쌓은 뒤 끝에 나눠요. <code>history["키"].append(v)</code>는 딕셔너리 서랍 리스트에 덧붙이기예요.</li>
+  <li><code>&gt;</code>는 같으면 False라 best 저장은 동점이면 먼저 것 유지, <code>:.2%</code>는 0.828 → 82.80%, <code>model(x)</code>는 forward, <code>no_grad</code>는 기울기 끄기(eval은 아님), <code>argmax(dim=1)</code>은 (B,C) → (B,)예요.</li>
+</ul>
+</div>

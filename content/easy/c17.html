@@ -1,0 +1,412 @@
+<!-- 17장(기말): Week08 ② ResNet과 전이학습. 깊은 망의 앞층이 안 배우는 이유, skip connection F(x)+x, BasicBlock과 1×1 shortcut, TinyResNet·AdaptiveAvgPool, ResNet18, pretrained weight, fc 교체 전이학습(A 전체 학습 vs B freeze)을 문답으로 설명해요 -->
+<h2>Week08 ② ResNet과 전이학습 — "지름길을 내고, 남이 배운 걸 빌려 쓰기"</h2>
+<p class="lead">이 장은 기말 범위의 마지막 진도예요. 층을 아주 깊게 쌓으면 왜 학습이 안 되는지, ResNet은 그걸 어떻게 고쳤는지, 그리고 남이 큰 데이터로 학습해 둔 모델을 가져와 마지막 층만 바꿔 쓰는 <b>전이학습</b>을 배워요. 시험에는 shape, 파라미터 수, 코드 순서가 나오기 좋아요. 숫자는 모두 torch로 직접 실행해 확인했어요.</p>
+
+<div class="box eg"><span class="t">이 장 전체 비유 — 긴 전화 게임과 레시피 빌려 쓰기</span>
+<p>사람 50명이 줄 서서 귓속말로 말을 전하면(전화 게임) 맨 앞사람 말이 끝까지 거의 안 전해져요. ResNet은 중간중간 <b>원래 말을 적은 쪽지를 같이 넘기는 지름길</b>을 만든 거예요. 전이학습은 유명 식품회사가 오래 다듬은 기본 레시피(공정)를 그대로 받아 쓰고, <b>마지막 포장 라벨만 우리 제품에 맞게 바꾸는 것</b>과 같아요.</p>
+</div>
+
+<h3>Q1. 층을 깊게 쌓으면 왜 앞쪽 층이 학습이 안 돼요? <span class="st">★★</span></h3>
+<p><b>답.</b> 층이 아주 깊으면 앞쪽 weight를 아무리 바꿔도 맨 끝 loss가 거의 안 변해요. 그래서 그 weight의 gradient(기울기)가 0에 가까워지고, 업데이트 식 <code>w ← w − lr × gradient</code>에서 거의 0을 빼니 weight가 그대로 남아요.</p>
+<p>교수님은 gradient를 <b>다이얼</b>로 설명했어요. weight 하나를 다이얼처럼 조금 돌려 보고 loss가 줄면 그쪽으로 옮겨요. 그런데 돌려도 loss가 안 변하면 기울기가 0이고, <code>w − lr × 0 = w</code>라서 아무 일도 안 일어나요.</p>
+<p>깊은 망의 앞쪽 층은 뒤에 층이 너무 많이 있어서, 앞에서 조금 바뀐 값이 수십 층을 지나는 동안 흐려져요. 그래서 앞쪽 다이얼을 돌려도 loss가 꿈쩍도 안 하는 상황이 생겨요. 이것을 <b>기울기 소실(vanishing gradient)</b>이라고 불러요.</p>
+<div class="box eg"><span class="t">비유 — 교수님의 다이얼</span>
+<p>라디오 다이얼을 돌렸는데 소리가 전혀 안 바뀌면 어느 쪽으로 돌려야 할지 알 수 없어요. 앞쪽 층 weight가 딱 그 상태예요. "어느 쪽으로 돌리면 좋아지는지" 신호(gradient)가 0이라 학습이 멈춰요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"층이 깊어지면 앞쪽 층까지 gradient가 거의 0으로 작아져서(기울기 소실) 앞쪽 weight가 업데이트되지 않는다." 객관식에서 "깊을수록 항상 학습이 잘 된다"는 틀린 보기예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — gradient가 0이면 w ← w − lr × gradient 후 w는 어떻게 되나요?</summary>
+<p>그대로예요. lr × 0 = 0을 빼니 변화가 없어요. 그래서 학습이 안 돼요.</p></details>
+
+<h3>Q2. skip connection, F(x) + x가 뭐예요? <span class="st">★★★</span></h3>
+<p><b>답.</b> 층 두 개를 거친 결과 F(x)에 <b>들어온 입력 x를 그대로 더해 주는 것</b>이에요. 더해 주는 길을 skip connection(지름길 연결) 또는 shortcut이라고 해요.</p>
+<p>F(x)는 "층을 통과하며 계산된 값", x는 "원래 들어온 값"이에요. 둘을 더하면 x가 층을 건너뛰고(skip) 바로 뒤로 전달돼요. 그러면 앞쪽 값이 조금만 바뀌어도 그 변화가 지름길을 타고 loss까지 바로 닿아요. 다이얼을 돌리면 loss가 바뀌니까 gradient가 0이 안 되고, 앞쪽 층도 학습돼요.</p>
+<p>이 아이디어 덕분에 수십, 수백 층짜리 깊은 모델도 학습할 수 있게 됐어요. 이렇게 지름길을 단 블록을 <b>residual block(잔차 블록)</b>, 그 블록을 쌓은 모델을 <b>ResNet</b>(Residual Network)이라고 불러요.</p>
+<svg viewBox="0 0 640 150" style="max-width:640px;width:100%;background:#f7f9fc;border-radius:10px" font-family="sans-serif" font-size="14" fill="#1b2333">
+  <text x="14" y="78">x</text>
+  <line x1="30" y1="74" x2="70" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <rect x="70" y="54" width="170" height="40" rx="8" fill="#e3ecfb" stroke="#1b2333"/>
+  <text x="80" y="79">conv1 → BN → ReLU</text>
+  <line x1="240" y1="74" x2="270" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <rect x="270" y="54" width="130" height="40" rx="8" fill="#e3ecfb" stroke="#1b2333"/>
+  <text x="282" y="79">conv2 → BN</text>
+  <line x1="400" y1="74" x2="440" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <circle cx="455" cy="74" r="15" fill="#fff4d6" stroke="#1b2333"/>
+  <text x="449" y="79">+</text>
+  <line x1="470" y1="74" x2="500" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <rect x="500" y="54" width="70" height="40" rx="8" fill="#e3ecfb" stroke="#1b2333"/>
+  <text x="514" y="79">ReLU</text>
+  <line x1="570" y1="74" x2="610" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <text x="614" y="78">out</text>
+  <polyline points="45,74 45,128 455,128 455,89" fill="none" stroke="#c0392b" stroke-width="2"/>
+  <text x="170" y="145" fill="#c0392b">지름길 shortcut(x) — x를 그대로(또는 1×1 Conv로 맞춰) 더함</text>
+  <text x="250" y="40">여기까지가 F(x)</text>
+</svg>
+<div class="box eg"><span class="t">비유 — 전화 게임의 쪽지</span>
+<p>귓속말이 여러 사람을 거치며 흐려져도, 원래 문장을 적은 쪽지(x)를 같이 넘기면 뒷사람이 "원래 말 + 바뀐 부분"을 함께 받아요. 앞사람 말이 조금만 바뀌어도 뒤에서 바로 알아챌 수 있어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"ResNet은 F(x) + x처럼 입력을 출력에 더하는 skip connection으로, gradient가 앞쪽 층까지 잘 전달되게 해서 깊은 모델도 학습되게 한다." 키워드는 <b>더하기(+)</b>, <b>gradient 전달</b>, <b>깊은 모델</b>이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — skip connection은 x를 F(x)에 곱하나요, 더하나요?</summary>
+<p>더해요. F(x) + x예요. 이어 붙이기(cat)나 곱하기가 아니에요.</p></details>
+
+<h3>Q3. 더하려면 왜 shape이 같아야 해요? 보통은 x를 그대로 더해요? <span class="st">★★</span></h3>
+<p><b>답.</b> 텐서 더하기는 같은 자리 숫자끼리 더하는 거라서 F(x)와 x의 shape(채널, 세로, 가로)이 같아야 해요. 같으면 x를 아무것도 안 바꾸고 그대로 더해요. 이것을 <b>identity shortcut</b>이라고 하고, 코드로는 <code>nn.Identity()</code>예요.</p>
+<p><code>nn.Identity()</code>는 "들어온 것을 그대로 내보내는 층"이에요. 파라미터가 0개예요. 기본은 이것이고, shape이 달라질 때만 다른 방법(Q5)을 써요.</p>
+<div class="box eg"><span class="t">비유 — 같은 칸 수의 계란판</span>
+<p>계란판 두 개의 같은 칸끼리 계란 수를 합치려면 두 판의 칸 수와 모양이 같아야 해요. 30칸 판과 12칸 판은 칸끼리 짝을 지을 수 없어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"F(x)와 x의 shape이 같으면 shortcut은 Identity(그대로), 다르면 x의 shape을 맞춰 준다." 이유를 물으면 "더하기는 shape이 같아야 하기 때문"이라고 고르세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — nn.Identity()의 파라미터 수는?</summary>
+<p>0개예요. 입력을 그대로 돌려줄 뿐 배울 값이 없어요.</p></details>
+
+<h3>Q4. BasicBlock 코드는 어떻게 생겼어요? 한 줄씩 읽어 주세요 <span class="st">★★★</span></h3>
+<p><b>답.</b> 순서는 <b>conv1(stride) → BN → ReLU → conv2 → BN → (+ shortcut) → ReLU</b>예요. 둘째 BN 뒤에는 더하기 전에 ReLU가 없고, 더한 <b>뒤에</b> ReLU를 한 번 해요.</p>
+<p>처음 보는 문법부터 풀게요. <code>class</code>는 모델 설계도, <code>def</code>는 함수(할 일 묶음) 만들기, <code>self</code>는 "이 모델 자신"이에요. <code>__init__</code>은 모델을 만들 때 한 번 실행되어 층을 준비하고, <code>forward</code>는 데이터가 들어올 때마다 실행되는 계산 순서예요. <code>return</code>은 결과를 돌려준다는 뜻이에요.</p>
+<div class="code">class BasicBlock(nn.Module):
+    def __init__(self, in_ch, out_ch, stride=1):
+        super().__init__()
+        self.conv1 = nn.Conv2d(in_ch, out_ch, 3, stride=stride, padding=1, bias=False)
+        self.bn1 = nn.BatchNorm2d(out_ch)
+        self.conv2 = nn.Conv2d(out_ch, out_ch, 3, padding=1, bias=False)
+        self.bn2 = nn.BatchNorm2d(out_ch)
+        self.relu = nn.ReLU()
+        self.shortcut = nn.Identity()
+        if stride != 1 or in_ch != out_ch:     # 크기·채널이 바뀌면 x도 맞춰 줌
+            self.shortcut = nn.Sequential(
+                nn.Conv2d(in_ch, out_ch, 1, stride=stride, bias=False),
+                nn.BatchNorm2d(out_ch))
+
+    def forward(self, x):
+        out = self.relu(self.bn1(self.conv1(x)))      # ①
+        out = self.bn2(self.conv2(out))               # ②  여기까지 F(x)
+        return self.relu(out + self.shortcut(x))      # ③ ④  F(x) + x</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>def __init__(self, in_ch, out_ch, stride=1)</code></td><td>만들 때 받을 값 세 개. 들어오는 채널 수, 나가는 채널 수, 보폭. <b>stride=1</b>은 기본값이라 안 넣으면 1이에요</td></tr>
+  <tr><td><code>super().__init__()</code></td><td>부모(nn.Module)의 준비 작업을 먼저 하라는 정해진 한 줄이에요</td></tr>
+  <tr><td><code>self.conv1 = nn.Conv2d(in_ch, out_ch, 3, stride=stride, padding=1, bias=False)</code></td><td>첫 Conv. kernel 3, padding 1. <b>stride와 채널을 바꿀 수 있는 유일한 Conv</b>예요. 바로 뒤 BN이 bias 역할(β)을 하니 bias=False</td></tr>
+  <tr><td><code>self.conv2 = nn.Conv2d(out_ch, out_ch, 3, padding=1, bias=False)</code></td><td>둘째 Conv. 들어오고 나가는 채널이 같고 stride 1, padding 1이라 <b>shape을 안 바꿔요</b></td></tr>
+  <tr><td><code>self.shortcut = nn.Identity()</code></td><td>지름길의 기본값은 "그대로 통과"</td></tr>
+  <tr><td><code>if stride != 1 or in_ch != out_ch:</code></td><td><code>if</code>는 "만약 ~면", <code>!=</code>는 "같지 않다", <code>or</code>는 "둘 중 하나라도". 보폭이 1이 아니거나 채널이 바뀌면 아래 줄을 실행해요</td></tr>
+  <tr><td><code>nn.Conv2d(in_ch, out_ch, 1, stride=stride, ...)</code> + <code>BatchNorm2d</code></td><td>지름길을 1×1 Conv + BN으로 바꿔 x의 채널과 가로세로를 F(x)에 맞춰요</td></tr>
+  <tr><td><code>out = self.relu(self.bn1(self.conv1(x)))</code></td><td>① 괄호 안쪽부터 읽어요. conv1 → bn1 → relu</td></tr>
+  <tr><td><code>out = self.bn2(self.conv2(out))</code></td><td>② conv2 → bn2. 여기까지가 F(x). <b>ReLU 없음</b></td></tr>
+  <tr><td><code>return self.relu(out + self.shortcut(x))</code></td><td>③ F(x)와 지름길 x를 더하고 ④ 그 뒤에 ReLU</td></tr>
+</table>
+<div class="box eg"><span class="t">비유 — 두 번 가공하고 원재료를 섞기</span>
+<p>재료(x)를 1차 가공(conv1·BN·ReLU), 2차 가공(conv2·BN)한 다음, 따로 빼 둔 원재료를 섞고(+) 마지막 마무리(ReLU)를 해요. 섞기 전에 마무리를 먼저 하지 않는다는 게 핵심 순서예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 순서 외우기</span>
+<p><b>"콘브렐 콘브 더하고 렐"</b> (Conv·BN·ReLU, Conv·BN, +, ReLU). 빈칸 문제에서 <code>return self.relu(out + self.shortcut(x))</code>의 <code>+</code> 자리나 ReLU 위치를 묻기 좋아요. "bn2 다음에 ReLU를 하고 더한다"는 틀린 보기예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — BasicBlock에서 shape(가로세로·채널)을 바꿀 수 있는 Conv는 conv1과 conv2 중 어느 것인가요?</summary>
+<p>conv1이에요. conv2는 out_ch → out_ch, stride 1, padding 1이라 shape을 그대로 둬요.</p></details>
+
+<h3>Q5. shortcut은 언제 1×1 Conv가 돼요? 예를 들어 주세요 <span class="st">★★★</span></h3>
+<p><b>답.</b> <b>stride ≠ 1 이거나 in_ch ≠ out_ch</b>일 때예요. 이때 F(x)의 shape이 x와 달라지니까, 지름길에 1×1 Conv(같은 stride) + BN을 넣어 x를 F(x)와 같은 shape으로 바꾼 뒤 더해요.</p>
+<p>stride가 2면 conv1에서 가로세로가 절반이 되고, out_ch가 다르면 채널 수가 바뀌어요. 1×1 Conv는 kernel이 1칸짜리라 주변을 섞지 않고 <b>채널 수만 바꾸는</b> 도구예요. 여기에 stride 2를 같이 주면 가로세로도 절반이 돼요.</p>
+<p>교수님 예를 손으로 따라가 볼게요. BasicBlock(16, 32, stride=2)에 x (16, 8, 8)이 들어와요(batch는 생략).</p>
+<table>
+  <tr><th>단계</th><th>계산</th><th>결과 shape</th></tr>
+  <tr><td>conv1 (16→32, K3, P1, S2)</td><td>⌊(8 + 2×1 − 3) / 2⌋ + 1 = ⌊3.5⌋ + 1 = 4</td><td>(32, 4, 4)</td></tr>
+  <tr><td>conv2 (32→32, K3, P1, S1)</td><td>⌊(4 + 2 − 3) / 1⌋ + 1 = 4</td><td>(32, 4, 4) = F(x)</td></tr>
+  <tr><td>x 그대로</td><td></td><td>(16, 8, 8) — 더할 수 없음</td></tr>
+  <tr><td>shortcut 1×1 Conv (16→32, S2)</td><td>⌊(8 + 0 − 1) / 2⌋ + 1 = 3 + 1 = 4</td><td>(32, 4, 4) — 이제 더할 수 있음</td></tr>
+</table>
+<div class="code">b = BasicBlock(16, 32, stride=2)
+x = torch.randn(1, 16, 8, 8)
+print(b(x).shape)
+print(BasicBlock(16, 16).shortcut)
+print(BasicBlock(16, 32).shortcut.__class__.__name__)
+print(BasicBlock(16, 16, 2).shortcut.__class__.__name__)</div>
+<div class="code">torch.Size([1, 32, 4, 4])
+Identity()
+Sequential
+Sequential</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>BasicBlock(16, 16)</code></td><td>stride 1, 채널 그대로 → 지름길은 Identity</td></tr>
+  <tr><td><code>BasicBlock(16, 32)</code></td><td>stride는 1이지만 채널이 바뀜 → 1×1 Conv(Sequential)</td></tr>
+  <tr><td><code>BasicBlock(16, 16, 2)</code></td><td>채널은 같지만 stride 2 → 1×1 Conv(Sequential)</td></tr>
+</table>
+<div class="box eg"><span class="t">비유 — 사진 크기 맞추기</span>
+<p>두 사진을 겹쳐 합성하려면 크기가 같아야 해요. 한쪽이 작아졌으면 다른 쪽도 같은 비율로 줄여서(stride 2) 겹쳐요. 1×1 Conv는 사진 내용은 그대로 두고 크기와 장 수만 맞추는 복사기 같은 역할이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"stride ≠ 1 또는 in_ch ≠ out_ch이면 shortcut은 1×1 Conv(stride 같게) + BN, 아니면 Identity." 조건이 <b>and가 아니라 or</b>예요. 둘 중 하나만 달라져도 1×1 Conv가 들어가요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — BasicBlock(64, 64, stride=1)의 shortcut은?</summary>
+<p>Identity예요. stride도 1이고 채널도 같아서 shape이 안 바뀌어요.</p></details>
+
+<h3>Q6. BasicBlock(16)처럼 숫자를 하나만 넣으면 어떻게 돼요?</h3>
+<p><b>답.</b> 에러(TypeError)가 나요. <code>__init__(self, in_ch, out_ch, stride=1)</code>에서 in_ch, out_ch는 <b>기본값이 없어서 반드시 넣어야</b> 해요. stride는 기본값 1이 있어 생략할 수 있어요.</p>
+<p>함수의 매개변수 뒤에 <code>=값</code>이 붙어 있으면 "안 주면 이 값을 쓴다"는 뜻이에요. 안 붙어 있으면 꼭 줘야 해요. self는 파이썬이 알아서 넣어 주니 세지 않아요.</p>
+<div class="code">BasicBlock(16)</div>
+<div class="code">TypeError: BasicBlock.__init__() missing 1 required positional argument: 'out_ch'</div>
+<div class="box eg"><span class="t">비유 — 주문서 필수 칸</span>
+<p>주문서에 "수량(필수)", "포장(기본: 일반)"이 있으면 포장은 비워도 되지만 수량은 비우면 접수가 안 돼요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"기본값 없는 인자는 반드시 넣어야 한다. BasicBlock(16, 32)는 되고(stride=1), BasicBlock(16)은 out_ch가 없어 에러."</p>
+</div>
+<details class="check"><summary>잠깐 확인 — BasicBlock(32, 64)에서 stride는 몇인가요?</summary>
+<p>1이에요. 안 넣었으니 기본값을 써요.</p></details>
+
+<h3>Q7. BasicBlock의 파라미터 수는 어떻게 세요? <span class="st">★★</span></h3>
+<p><b>답.</b> BasicBlock(16, 32, stride=2)는 <b>14,528개</b>예요. Conv는 bias가 없으니 C_out × C_in × K × K만, BN은 채널마다 γ·β 2개라 2 × C예요.</p>
+<table>
+  <tr><th>부분</th><th>공식 → 숫자 대입</th><th>개수</th></tr>
+  <tr><td>conv1</td><td>C_out × C_in × K × K = 32 × 16 × 3 × 3</td><td>4,608</td></tr>
+  <tr><td>bn1</td><td>2 × 32</td><td>64</td></tr>
+  <tr><td>conv2</td><td>32 × 32 × 3 × 3</td><td>9,216</td></tr>
+  <tr><td>bn2</td><td>2 × 32</td><td>64</td></tr>
+  <tr><td>shortcut</td><td>1×1 Conv 32 × 16 × 1 × 1 = 512, BN 2 × 32 = 64</td><td>576</td></tr>
+  <tr><td><b>합계</b></td><td>4,608 + 64 + 9,216 + 64 + 576</td><td><b>14,528</b></td></tr>
+</table>
+<p>shortcut이 Identity인 BasicBlock(64, 64)는 2 × (64 × 64 × 9) + 4 × 64 = <b>73,984</b>개예요. ReLU와 Identity는 0개예요. 둘 다 torch로 확인했어요.</p>
+<div class="box eg"><span class="t">비유 — 부품표</span>
+<p>기계 한 대의 부품 수는 칸마다 센 부품을 더하면 돼요. Conv 칸, BN 칸, 지름길 칸을 따로 세고 합쳐요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 계산 순서</span>
+<p>① conv1, conv2는 bias=False라 <b>+C_out을 하지 않아요</b>. ② BN은 2C. ③ shortcut이 1×1 Conv인지 먼저 확인(stride·채널). 함정은 shortcut을 빼먹는 것이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — BasicBlock(16, 32, stride=2)에서 shortcut 부분만의 파라미터 수는?</summary>
+<p>576개예요. 1×1 Conv 32 × 16 = 512에 BN 64를 더해요.</p></details>
+
+<h3>Q8. TinyResNet은 shape이 어떻게 변하고 파라미터는 몇 개예요? <span class="st">★★★</span></h3>
+<p><b>답.</b> (B, 3, 32, 32) → (B, 16, 32, 32) → (B, 32, 16, 16) → (B, 32, 1, 1) → (B, 10)이고, 파라미터는 464 + 14,528 + 330 = <b>15,322개</b>예요.</p>
+<p>TinyResNet은 BasicBlock을 딱 한 개만 쓴 연습용 ResNet이에요. Week08 ①에서 본 것처럼 <code>features</code>(특징 뽑기)와 <code>classifier</code>(분류) 두 덩어리로 묶었어요.</p>
+<div class="code">class TinyResNet(nn.Module):
+    def __init__(self, num_classes=10):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(3, 16, 3, padding=1, bias=False),
+            nn.BatchNorm2d(16), nn.ReLU(),            # (B, 16, 32, 32)
+            BasicBlock(16, 32, stride=2),             # (B, 32, 16, 16)
+            nn.AdaptiveAvgPool2d(1),                  # (B, 32, 1, 1)
+        )
+        self.classifier = nn.Sequential(nn.Flatten(), nn.Linear(32, num_classes))
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x</div>
+<table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>nn.Conv2d(3, 16, 3, padding=1, bias=False)</code></td><td>stem(줄기, 맨 앞 층). 컬러 3채널 → 16채널, 크기 그대로 32</td></tr>
+  <tr><td><code>BasicBlock(16, 32, stride=2)</code></td><td>채널 2배(32), 가로세로 절반(16). shape이 바뀌니 지름길은 1×1 Conv</td></tr>
+  <tr><td><code>nn.AdaptiveAvgPool2d(1)</code></td><td>채널마다 평균 하나만 남겨 1×1로 (Q9)</td></tr>
+  <tr><td><code>nn.Flatten(), nn.Linear(32, num_classes)</code></td><td>(B, 32, 1, 1)을 (B, 32)로 펴고 10개 점수로</td></tr>
+</table>
+<p>B = 2로 실행한 결과예요(노트북 셀 7과 같아요).</p>
+<div class="code">input                  → (2, 3, 32, 32)
+features[0] Conv2d      → (2, 16, 32, 32)
+features[1] BatchNorm2d → (2, 16, 32, 32)
+features[2] ReLU        → (2, 16, 32, 32)
+features[3] BasicBlock  → (2, 32, 16, 16)
+features[4] AdaptiveAvgPool2d → (2, 32, 1, 1)
+classifier[0] Flatten   → (2, 32)
+classifier[1] Linear    → (2, 10)
+
+stem conv + BN         :     464
+BasicBlock 16→32 · s2  :  14,528
+Linear(32, 10)         :     330
+합계                   :  15,322</div>
+<p>손풀이도 해 볼게요.</p>
+<ul>
+<li>stem: 16 × 3 × 3 × 3 = 432 (bias 없음) + BN 2 × 16 = 32 → <b>464</b></li>
+<li>BasicBlock(16, 32, 2): Q7에서 <b>14,528</b></li>
+<li>Linear(32, 10): 32 × 10 + 10 = <b>330</b></li>
+<li>합계: 464 + 14,528 + 330 = <b>15,322</b></li>
+</ul>
+<div class="box eg"><span class="t">비유 — 작은 시제품 라인</span>
+<p>공장 전체(ResNet18)를 짓기 전에 기계 한 대짜리 시제품 라인(TinyResNet)으로 흐름을 확인하는 거예요. 기계(BasicBlock)를 여러 대 늘어놓으면 큰 공장이 돼요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>TinyResNet 숫자 세트 <b>32 → 32 → 16 → 1 → 10</b>, 채널 <b>3 → 16 → 32</b>, 파라미터 <b>15,322</b>. ResNet은 MaxPool 대신 <b>stride 2</b>로 가로세로를 줄인다는 점도 함께 고르세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — TinyResNet에서 BasicBlock을 지난 직후 shape은? (B=4)</summary>
+<p>(4, 32, 16, 16)이에요. 채널 16 → 32, 가로세로 32 → 16.</p></details>
+
+<h3>Q9. AdaptiveAvgPool2d(1)은 MaxPool2d(2)와 뭐가 달라요? <span class="st">★★★</span></h3>
+<p><b>답.</b> AdaptiveAvgPool2d(1)은 <b>채널마다 전체 값의 평균 하나</b>만 남겨서, 입력 크기가 얼마든 가로세로를 <b>무조건 1×1</b>로 만들어요. MaxPool2d(2)는 2×2마다 최댓값을 골라 가로세로를 <b>절반</b>으로 만들 뿐이라 출력 크기가 입력에 따라 달라져요.</p>
+<p>그래서 AdaptiveAvgPool 뒤 Flatten 크기는 항상 <b>채널 수</b>예요. ResNet18이면 512, TinyResNet이면 32로 고정돼요. 입력 사진 크기가 바뀌어도 마지막 Linear(fc)를 고칠 필요가 없어요. 둘 다 파라미터는 0개예요.</p>
+<div class="code">ap = nn.AdaptiveAvgPool2d(1)
+print(ap(torch.randn(2, 512, 7, 7)).shape)
+print(ap(torch.randn(2, 512, 13, 9)).shape)
+print(nn.MaxPool2d(2)(torch.randn(2, 512, 7, 7)).shape)
+a = torch.tensor([[[[1., 2.], [3., 6.]]]])
+print(ap(a).item(), nn.MaxPool2d(2)(a).item())</div>
+<div class="code">torch.Size([2, 512, 1, 1])
+torch.Size([2, 512, 1, 1])
+torch.Size([2, 512, 3, 3])
+3.0 6.0</div>
+<table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td>7×7 입력, 13×9 입력</td><td>둘 다 (2, 512, 1, 1). 입력 크기와 상관없어요</td></tr>
+  <tr><td><code>nn.MaxPool2d(2)</code>에 7×7</td><td>⌊7/2⌋ = 3 → 3×3. 크기가 입력을 따라가요</td></tr>
+  <tr><td>값 1, 2, 3, 6</td><td>평균은 (1+2+3+6)/4 = 3.0, 최댓값은 6.0</td></tr>
+</table>
+<p>그래서 TinyResNet에 32×32 대신 64×64를 넣어도 BasicBlock 출력은 (8, 32, 32, 32)로 커지지만, AdaptiveAvgPool 뒤엔 (8, 32, 1, 1)이라 최종 출력 (8, 10)이고 fc는 330개 그대로예요(torch 확인).</p>
+<div class="box eg"><span class="t">비유 — 반 평균 점수</span>
+<p>반 학생이 20명이든 35명이든 "반 평균"은 숫자 하나예요. AdaptiveAvgPool은 채널(반)마다 평균 하나만 내니까, 반 수(채널 수)만큼의 숫자만 남아요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"AdaptiveAvgPool2d(1)은 (B, C, H, W) → (B, C, 1, 1). H·W가 달라도 Flatten 크기가 C로 고정되어 fc를 바꾸지 않아도 된다." 과제2처럼 MaxPool + Flatten 구조였다면 해상도가 바뀔 때 fc의 in_features가 바뀌어야 했어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — (2, 256, 14, 14)에 AdaptiveAvgPool2d(1)을 하면?</summary>
+<p>(2, 256, 1, 1)이에요. 채널 256은 그대로, 가로세로만 1×1.</p></details>
+
+<h3>Q10. ResNet18은 왜 "18"이고 shape·파라미터는 어떻게 돼요? <span class="st">★★★</span></h3>
+<p><b>답.</b> stem Conv 1개 + layer 4개 × BasicBlock 2개 × Conv 2개(= 16) + fc 1개 = <b>18층</b>이에요. 파라미터는 <b>11,689,512개</b>(약 1,170만)예요. 지름길의 1×1 Conv(3개)는 층 수에 세지 않아요.</p>
+<p>TinyResNet과 같은 BasicBlock을 8개 쌓은 거예요. stage(layer)가 바뀔 때마다 첫 블록이 stride 2라서 <b>가로세로는 절반, 채널은 2배</b>가 돼요. 224×224 사진을 넣으면 이렇게 변해요.</p>
+<table>
+  <tr><th>단계</th><th>출력 shape</th><th>계산</th></tr>
+  <tr><td>입력</td><td>(B, 3, 224, 224)</td><td></td></tr>
+  <tr><td>conv1 7×7, S2, P3</td><td>(B, 64, 112, 112)</td><td>⌊(224 + 6 − 7)/2⌋ + 1 = 112</td></tr>
+  <tr><td>maxpool 3, S2, P1 (stem 끝)</td><td>(B, 64, 56, 56)</td><td>⌊(112 + 2 − 3)/2⌋ + 1 = 56</td></tr>
+  <tr><td>layer1</td><td>(B, 64, 56, 56)</td><td>stride 1, 그대로</td></tr>
+  <tr><td>layer2</td><td>(B, 128, 28, 28)</td><td>절반, 채널 2배</td></tr>
+  <tr><td>layer3</td><td>(B, 256, 14, 14)</td><td></td></tr>
+  <tr><td>layer4</td><td>(B, 512, 7, 7)</td><td></td></tr>
+  <tr><td>avgpool → flatten → fc</td><td>(B, 512, 1, 1) → (B, 512) → (B, 1000)</td><td>ImageNet 1,000클래스</td></tr>
+</table>
+<div class="code">r = models.resnet18(weights=None)
+print(sum(p.numel() for p in r.parameters()))
+print(len(r.state_dict()))
+for name, child in r.named_children():
+    print(name, sum(p.numel() for p in child.parameters()))</div>
+<div class="code">11689512
+122
+conv1 9408
+bn1 128
+relu 0
+maxpool 0
+layer1 147968
+layer2 525568
+layer3 2099712
+layer4 8393728
+avgpool 0
+fc 513000</div>
+<table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>models.resnet18(weights=None)</code></td><td>torchvision에 들어 있는 ResNet18을 만들되, 배운 값 없이 랜덤으로 시작</td></tr>
+  <tr><td><code>sum(p.numel() for p in r.parameters())</code></td><td>모든 파라미터 텐서의 원소 수를 더한 총 개수</td></tr>
+  <tr><td><code>len(r.state_dict())</code></td><td>저장용 사전의 key(이름) 개수 122. 학습 파라미터 62개 + BN 20개의 저장값 3개씩(running_mean, running_var, num_batches_tracked) 60개</td></tr>
+  <tr><td><code>for name, child in r.named_children():</code></td><td>바로 아래 층을 하나씩 꺼내 이름과 개수를 찍어요. <code>for</code>는 하나씩 반복이에요</td></tr>
+</table>
+<p>layer4가 약 72%를 차지해요. 채널이 512로 가장 깊어서 Conv 하나당 512 × 512 × 9개씩이기 때문이에요. fc는 512 × 1000 + 1000 = 513,000이에요.</p>
+<div class="box eg"><span class="t">비유 — 4층짜리 건물, 층마다 방 2개</span>
+<p>입구(stem) 하나, 4개 층(layer1~4)에 방(BasicBlock)이 2개씩, 방마다 기계(Conv) 2대, 그리고 출구(fc). 1 + 4×2×2 + 1 = 18이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"18 = 1 + 8 × 2 + 1, 1×1 Conv는 안 센다." 크기는 <b>224 → 112 → 56 → 56 → 28 → 14 → 7 → 1</b>, 채널은 <b>64 → 128 → 256 → 512</b>. 파라미터 <b>11,689,512</b>, state_dict key <b>122</b>.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — ResNet18의 BasicBlock은 모두 몇 개인가요?</summary>
+<p>8개예요. layer 4개 × 2개.</p></details>
+
+<h3>Q11. pretrained weight는 뭐고 어떻게 불러와요? <span class="st">★★</span></h3>
+<p><b>답.</b> pretrained weight(사전학습 가중치)는 <b>ImageNet</b>(224×224 사진, 1,000클래스, 약 128만 장)으로 이미 학습해 둔 weight예요. 불러오는 방법은 둘이에요. ① 모델을 먼저 만들고 state_dict를 <code>load_state_dict</code>로 넣기, ② 한 줄로 <code>models.resnet18(weights=weights)</code>.</p>
+<div class="code"># 방법 1: 구조 → weight 받기 → 넣기
+model1 = models.resnet18(weights=None)                 # ① 랜덤 값의 껍데기
+weights = models.ResNet18_Weights.IMAGENET1K_V1
+state_dict = weights.get_state_dict(progress=True)     # ② 처음 한 번 다운로드
+print(model1.load_state_dict(state_dict))              # ③ 넣기
+
+# 방법 2: 한 줄
+model2 = models.resnet18(weights=weights)              # 내부에서 ①②③을 한 번에</div>
+<div class="code">&lt;All keys matched successfully&gt;</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>weights=None</code></td><td>배운 값 없이 랜덤으로 시작</td></tr>
+  <tr><td><code>ResNet18_Weights.IMAGENET1K_V1</code></td><td>ImageNet으로 학습된 weight를 고르는 이름표</td></tr>
+  <tr><td><code>load_state_dict(state_dict)</code></td><td>이름 → 값 사전을 모델에 넣기. <b>이름과 shape이 모두 같아야</b> 들어가요</td></tr>
+  <tr><td><code>models.resnet18(weights=weights)</code></td><td>만들면서 바로 weight까지 넣기. 보통 이렇게 써요</td></tr>
+</table>
+<p>노트북에서 두 방법의 conv1.weight를 비교하면 <code>True</code>(같다)가 나와요. 직접 만든 클래스도 쓸 수 있지만, 층 이름이 하나라도 다르면(예 <code>shortcut</code> vs <code>downsample</code>) load가 안 돼요. 그래서 노트북은 이름을 torchvision처럼 <code>downsample</code>로 바꿨고, 실제로는 <b>torchvision 모델을 쓰는 게 안전</b>해요. (이 사이트의 숫자는 다운로드 없이 <code>weights=None</code>으로 확인했어요.)</p>
+<div class="box eg"><span class="t">비유 — 같은 규격 서랍장</span>
+<p>state_dict는 "서랍 이름 → 내용물" 목록이에요. 서랍 이름표가 다른 장에는 내용물을 옮겨 담을 수 없어요. 똑같은 규격 장(torchvision 모델)을 쓰면 그대로 들어가요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"ImageNet: 224×224, 1,000클래스, 약 128만 장." "불러오기 두 방법: 인스턴스 만든 뒤 load_state_dict, 또는 weights= 인자로 한 줄." "이름이 다르면 load_state_dict 실패."</p>
+</div>
+<details class="check"><summary>잠깐 확인 — models.resnet18(weights=None)으로 만든 모델의 weight는 어떤 값인가요?</summary>
+<p>랜덤 초기값이에요. 아직 아무것도 배우지 않은 상태예요.</p></details>
+
+<h3>Q12. 전이학습은 뭐고, fc는 왜 바꿔요? <span class="st">★★★</span></h3>
+<p><b>답.</b> 전이학습(transfer learning)은 큰 데이터로 학습한 모델의 앞부분(features)은 그대로 쓰고, 마지막 분류기 <b>fc만 새 과제에 맞게 바꿔</b> 학습하는 거예요. ImageNet용 fc는 512 → 1000인데 CIFAR-10은 10클래스라서 <b>512 → 10</b>으로 바꿔요.</p>
+<div class="code">model.fc = nn.Linear(model.fc.in_features, 10)   # 512 → 10</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>model.fc.in_features</code></td><td>지금 fc가 받는 입력 크기 = 512. AdaptiveAvgPool 덕분에 사진 크기와 상관없이 고정이에요</td></tr>
+  <tr><td><code>model.fc = nn.Linear(..., 10)</code></td><td>옛 fc(512 → 1000)를 버리고 새 fc(512 → 10)로 갈아 끼워요</td></tr>
+</table>
+<p>새 fc는 <b>랜덤</b>이라 꼭 다시 학습해야 해요. 개수는 512 × 10 + 10 = <b>5,130</b>개예요.</p>
+<p>왜 효과가 있을까요? 128만 장으로 학습된 Conv kernel은 이미 경계, 모양, 무늬를 잘 잡아요. 그래서 내 데이터가 1,000~10,000장처럼 적어도 fc만 바꿔 학습하면 처음부터 배우는 것보다 좋은 성능을 낼 수 있어요.</p>
+<p>또 하나, Normalize의 평균·표준편차는 <b>ImageNet 값</b>을 써요. pretrained 모델이 배울 때 쓴 기준에 맞춰 줘야 하기 때문이에요.</p>
+<div class="code">mean = (0.485, 0.456, 0.406)       # ImageNet mean
+std  = (0.229, 0.224, 0.225)       # ImageNet std
+transforms.Normalize(mean, std)</div>
+<p>입력은 32×32 그대로 넣었어요. 224보다 작지만 AdaptiveAvgPool 덕분에 동작해요(layer4 출력이 (B, 512, 1, 1)).</p>
+<div class="box eg"><span class="t">비유 — 레시피 빌려 쓰기</span>
+<p>오래 다듬어진 기본 공정(features)은 그대로 받아 쓰고, 마지막 "제품 이름표"(fc)만 우리 제품 10종에 맞게 새로 붙여요. 새 이름표는 처음 붙이는 거라 어디에 뭘 붙일지 연습(학습)이 필요해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>빈칸 <code>nn.Linear(model.fc.<b>in_features</b>, 10)</code>. 새 fc 파라미터 <b>5,130</b>. "pretrained 모델을 쓸 때 Normalize는 그 모델이 학습한 데이터(ImageNet)의 mean·std를 쓴다."</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 클래스가 100개인 데이터로 바꾸면 새 fc의 파라미터 수는?</summary>
+<p>512 × 100 + 100 = 51,300개예요.</p></details>
+
+<h3>Q13. A 전체 학습과 B fc만 학습(freeze)은 뭐가 달라요? <span class="st">★★★</span></h3>
+<p><b>답.</b> A(fine-tuning, 미세조정)는 fc를 바꾼 뒤 <b>모든 층</b>을 조금씩 학습해요. B는 기존 층을 전부 <b>얼리고(freeze)</b> 새 fc만 학습해요. 2 epoch 결과는 A가 val 53.10%·97.6초, B가 val 33.20%·29.4초였어요.</p>
+<div class="code">model_B = models.resnet18(weights=weights)
+for p in model_B.parameters():
+    p.requires_grad = False                          # ① 지금 있는 층 전부 고정
+model_B.fc = nn.Linear(model_B.fc.in_features, 10)   # ② 새 fc는 requires_grad=True가 기본
+optimizer_B = torch.optim.SGD(model_B.fc.parameters(), lr=0.01, momentum=0.9)  # ③ fc만 넘김</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>for p in model_B.parameters():</code></td><td>모델의 파라미터 텐서를 하나씩 꺼내 p라고 부르며 반복</td></tr>
+  <tr><td><code>p.requires_grad = False</code></td><td>"이건 gradient를 계산하지 마라" = 얼리기. 학습 중 안 바뀌어요</td></tr>
+  <tr><td><code>model_B.fc = nn.Linear(...)</code></td><td>얼린 <b>뒤에</b> 새 fc를 만들어요. 새로 만든 층은 기본이 requires_grad=True라 이것만 학습돼요</td></tr>
+  <tr><td><code>SGD(model_B.fc.parameters(), ...)</code></td><td>optimizer에도 fc의 파라미터만 넘겨요. 업데이트할 것만 줘요</td></tr>
+</table>
+<table>
+  <tr><th>방법</th><th>학습되는 / 전체</th><th>epoch 1 val</th><th>epoch 2 val</th><th>시간</th></tr>
+  <tr><td>A 전체 학습</td><td>11,181,642 / 11,181,642</td><td>47.00%</td><td><b>53.10%</b></td><td>97.6초</td></tr>
+  <tr><td>B fc만 학습</td><td>5,130 / 11,181,642</td><td>34.70%</td><td><b>33.20%</b></td><td>29.4초</td></tr>
+</table>
+<p>전체 11,181,642는 11,689,512 − 513,000(옛 fc) + 5,130(새 fc)이에요. A는 모든 층이 CIFAR-10에 맞게 바뀌니 정확도가 높지만 느려요. B는 5,130개만 바꿔 약 3분의 1 시간이지만, ImageNet용 특징을 못 고쳐 정확도가 낮아요.</p>
+<p><b>순서 함정.</b> fc를 <b>먼저</b> 바꾸고 나중에 전부 얼리면 새 fc까지 얼어서 학습되는 파라미터가 <b>0개</b>가 돼요(torch 확인). 반드시 "freeze → fc 교체" 순서예요.</p>
+<p>학습되는 개수는 이 함수로 세요.</p>
+<div class="code">def count_trainable(model):
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    total = sum(p.numel() for p in model.parameters())
+    return trainable, total</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>... if p.requires_grad</code></td><td>requires_grad가 True인 것만 더해요 → "학습되는" 개수</td></tr>
+  <tr><td><code>total = sum(p.numel() for p in model.parameters())</code></td><td>조건 없이 다 더해요. <b>freeze해도 줄지 않아요</b>. 목록에서 빠지는 게 아니라 표시만 바뀌니까요</td></tr>
+  <tr><td><code>return trainable, total</code></td><td>두 값을 한꺼번에 돌려줘요</td></tr>
+</table>
+<div class="box eg"><span class="t">비유 — 냉동실</span>
+<p>freeze는 재료를 냉동실에 넣어 더 이상 변하지 않게 하는 거예요. 새 재료(fc)를 사 온 뒤에 냉동실 문을 열고 "있는 것 전부 얼려"를 하면 새 재료까지 얼어 버려요. 그래서 먼저 얼리고, 새 재료는 나중에 들여와요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>① 순서는 <b>requires_grad=False로 전부 freeze → fc 교체</b>, 반대면 0개. ② B의 optimizer에는 <code>model.fc.parameters()</code>. ③ freeze해도 <code>parameters()</code> 전체 개수(11,181,642)는 그대로, requires_grad로 센 개수만 5,130. ④ A가 정확도 높고 느림, B가 빠르지만 낮음.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — fc를 먼저 512→10으로 바꾼 뒤 for 문으로 모든 requires_grad를 False로 만들면 count_trainable 결과는?</summary>
+<p>(0, 11,181,642)예요. 새 fc까지 얼어서 학습되는 것이 하나도 없어요.</p></details>
+
+<div class="box tip"><span class="t">이 장 3줄 요약</span>
+<ul>
+<li>깊은 망은 앞층 gradient가 0에 가까워 안 배운다 → ResNet은 <b>F(x) + x</b> 지름길로 해결. BasicBlock은 Conv·BN·ReLU → Conv·BN → (+shortcut) → ReLU, shape이 바뀌면(stride≠1 또는 in≠out) 지름길은 1×1 Conv + BN.</li>
+<li>TinyResNet 32 → 16 → 1, 파라미터 464 + 14,528 + 330 = <b>15,322</b>. AdaptiveAvgPool2d(1)은 채널마다 평균 → 1×1이라 fc 입력 고정. ResNet18은 1 + 8×2 + 1 = 18층, 224 → 7, <b>11,689,512</b>개, key 122.</li>
+<li>전이학습은 ImageNet weight를 받아 fc만 512 → 10(<b>5,130</b>)으로 교체. A 전체 학습 53.10%·느림, B freeze 33.20%·빠름. 순서는 <b>freeze 먼저, fc 교체 나중</b>(반대면 0개).</li>
+</ul>
+</div>

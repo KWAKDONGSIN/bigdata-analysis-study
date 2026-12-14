@@ -1,0 +1,274 @@
+[
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[BatchNorm 위치] Week07 노트북과 과제2에서 BatchNorm2d를 넣는 순서로 알맞은 것은?",
+  "choices": [
+   "Conv2d → ReLU → MaxPool2d → BatchNorm2d",
+   "Conv2d → BatchNorm2d → ReLU → MaxPool2d",
+   "BatchNorm2d → Conv2d → MaxPool2d → ReLU",
+   "Flatten → BatchNorm2d → Linear",
+   "Conv2d → MaxPool2d → BatchNorm2d → Dropout"
+  ],
+  "answer": 1,
+  "explain": "BatchNorm2d는 Conv가 만든 feature map을 바로 정규화해요. 그래서 Conv → BN → ReLU → Pool 순서예요.",
+  "src": "Week07 업데이트1204 셀 46~48 · 12/7 녹취"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[BN 파라미터] nn.BatchNorm2d(16)의 학습 파라미터 수는?",
+  "choices": [
+   "16",
+   "32",
+   "48",
+   "64",
+   "0"
+  ],
+  "answer": 1,
+  "explain": "채널마다 γ 1개, β 1개라서 2 × 16 = 32개예요(torch로 확인).",
+  "src": "Week07 업데이트1204 셀 38 · 12/7 녹취"
+ },
+ {
+  "ch": "f_bn",
+  "type": "short",
+  "q": "[BN 빈칸] 빈칸에 들어갈 숫자를 쓰시오.\n\nself.conv3 = nn.Conv2d(16, 32, kernel_size=5, padding=2)\nself.bn3 = nn.BatchNorm2d(___)",
+  "answer": "32",
+  "explain": "num_features는 바로 앞 Conv2d의 out_channels와 같아야 해요. 다르면 running_mean 개수 에러가 나요.",
+  "src": "과제2 교수 풀이 셀 6"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[running 통계] BatchNorm2d의 running_mean·running_var에 대한 설명으로 옳은 것은?",
+  "choices": [
+   "optimizer가 gradient로 업데이트하는 학습 파라미터다",
+   "model.parameters()에 포함되어 파라미터 수에 세어진다",
+   "학습 파라미터가 아닌 buffer이지만 state_dict에는 저장된다",
+   "eval 모드에서도 batch마다 새로 갱신된다",
+   "Dropout과 함께 있을 때만 생긴다"
+  ],
+  "answer": 2,
+  "explain": "running 값은 forward 중에 자동 갱신되는 buffer예요. 파라미터 수에는 안 세지만 state_dict에는 들어가서 저장·복원돼요.",
+  "src": "Week07 업데이트1204 셀 35·49 · 12/7 녹취"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[running 갱신] BatchNorm2d(momentum 기본값)에서 running_mean이 0이고, train 모드로 들어온 batch의 그 채널 평균이 10이다. forward 한 번 뒤 running_mean은?",
+  "choices": [
+   "0.0",
+   "1.0",
+   "9.0",
+   "10.0",
+   "5.0"
+  ],
+  "answer": 1,
+  "explain": "새 값 = 0.9 × 이전 + 0.1 × 이번 batch = 0.9 × 0 + 0.1 × 10 = 1.0이에요(torch로 확인).",
+  "src": "Week07 업데이트1204 셀 39"
+ },
+ {
+  "ch": "f_bn",
+  "type": "ox",
+  "q": "[BN shape] BatchNorm2d를 지나면 feature map의 shape이 (B, C, H, W)에서 (B, C)로 줄어든다.",
+  "answer": false,
+  "explain": "BN은 값만 정규화하고 자리는 그대로예요. (5, 8, 6, 6)을 넣으면 (5, 8, 6, 6)이 나와요(torch로 확인).",
+  "src": "Week07 업데이트1204 셀 37"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[eval 때 BN] model.eval() 상태에서 BatchNorm2d가 정규화에 쓰는 평균·분산은?",
+  "choices": [
+   "지금 들어온 batch의 평균·분산",
+   "학습 중 누적해 둔 running_mean·running_var",
+   "항상 평균 0, 분산 1",
+   "γ와 β",
+   "첫 번째 batch의 평균·분산"
+  ],
+  "answer": 1,
+  "explain": "평가 때는 batch로 새로 구하지 않고 학습 중 모은 running 통계를 써요. 이상한 이미지 하나로 평균이 튀는 걸 막아요.",
+  "src": "Week07 업데이트1204 셀 40 · 12/7 녹취"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[Dropout 배율] nn.Dropout(p=0.3)을 train 모드로 지날 때 0이 되지 않고 살아남은 값은 몇 배가 되나?",
+  "choices": [
+   "0.3배",
+   "0.7배",
+   "약 1.43배",
+   "2배",
+   "그대로(1배)"
+  ],
+  "answer": 2,
+  "explain": "남은 값 × 1/(1−p) = 1/0.7 ≈ 1.4286배예요. 1을 넣어 torch로 돌리면 남은 값이 1.4286으로 나와요.",
+  "src": "Week07 업데이트1204 셀 43 · 과제2 교수 풀이 셀 6"
+ },
+ {
+  "ch": "f_bn",
+  "type": "ox",
+  "q": "[Dropout 개수] nn.Dropout(p=0.5)에 값 16개를 넣으면 train 모드에서 매번 정확히 8개가 0이 된다.",
+  "answer": false,
+  "explain": "원소마다 따로 0.5 확률을 적용해서 꺼지는 개수가 매번 달라요. torch로 여덟 번 돌리니 8, 8, 8, 9, 9, 5, 6, 11개였어요.",
+  "src": "12/7 녹취 · Week07 업데이트1204 셀 43·44"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[Dropout eval] 다음 코드의 출력은?\n\ndrop = nn.Dropout(p=0.5)\ndrop.eval()\nx = torch.ones(4)\nprint(drop(x))",
+  "choices": [
+   "tensor([2., 2., 2., 2.])",
+   "tensor([1., 1., 1., 1.])",
+   "tensor([0., 0., 0., 0.])",
+   "tensor([0.5, 0.5, 0.5, 0.5])",
+   "매번 다른 위치가 0이 된다"
+  ],
+  "answer": 1,
+  "explain": "eval 모드의 Dropout은 아무것도 끄지 않고 곱하지도 않아요. 입력이 그대로 나와요(torch.equal True 확인).",
+  "src": "Week07 업데이트1204 셀 45"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[Dropout 원리] Dropout이 과적합을 줄이는 이유로 가장 알맞은 것은?",
+  "choices": [
+   "Linear의 weight 일부를 영구히 0으로 고정한다",
+   "꺼진 값과 연결된 weight는 그 step에 gradient가 0이라, 특정 값에만 기대지 못하게 된다",
+   "learning rate를 자동으로 줄인다",
+   "입력 이미지를 좌우로 뒤집는다",
+   "파라미터 수를 절반으로 줄인다"
+  ],
+  "answer": 1,
+  "explain": "꺼지는 건 weight가 아니라 넘어오는 값이에요. 그 값과 곱해지는 weight만 그 step에 쉬니, 매번 다른 일부만 학습돼요.",
+  "src": "12/7 녹취 · Week07 PPT 19"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[train/eval] model.eval()에 대한 설명으로 옳지 않은 것은?",
+  "choices": [
+   "Dropout이 값을 끄지 않게 된다",
+   "BatchNorm이 running 통계를 쓰게 된다",
+   "모델 안의 모든 하위 층이 eval 상태가 된다",
+   "gradient 계산을 꺼서 메모리를 아낀다",
+   "BN·Dropout이 없는 모델은 eval()을 해도 출력이 같다"
+  ],
+  "answer": 3,
+  "explain": "gradient를 끄는 건 torch.no_grad()예요. eval() 상태에서도 출력의 requires_grad는 True였어요(torch로 확인). 그래서 evaluate()는 둘 다 써요.",
+  "src": "Week07 업데이트1204 · 실습3 셀 10"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[CIFAR10 shape] CIFAR10을 ToTensor()로 불러와 batch_size=64로 꺼낸 입력 batch의 shape은?",
+  "choices": [
+   "(64, 1, 28, 28)",
+   "(64, 32, 32, 3)",
+   "(64, 3, 32, 32)",
+   "(3, 64, 32, 32)",
+   "(64, 3072)"
+  ],
+  "answer": 2,
+  "explain": "CIFAR10 한 장은 컬러 (3, 32, 32)이고 batch가 맨 앞에 붙어요. 과제2 풀이 출력도 (64, 3, 32, 32)예요.",
+  "src": "과제2 교수 풀이 셀 4"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[in_channels] CIFAR10 사진을 nn.Conv2d(1, 8, kernel_size=3, padding=1)에 넣으면?",
+  "choices": [
+   "정상 동작하고 (B, 8, 32, 32)가 나온다",
+   "정상 동작하고 (B, 1, 32, 32)가 나온다",
+   "채널 수가 맞지 않는다는 RuntimeError가 난다",
+   "자동으로 흑백으로 바꿔 처리한다",
+   "출력 크기가 30으로 줄어든다"
+  ],
+  "answer": 2,
+  "explain": "첫 Conv의 in_channels는 이미지 채널 수와 같아야 해요. 'expected input ... to have 1 channels, but got 3 channels' 에러가 나요(torch로 확인).",
+  "src": "Week07 PPT 21 · 12/14 녹취"
+ },
+ {
+  "ch": "f_bn",
+  "type": "short",
+  "q": "[fc 빈칸] 과제2 모델에서 fc의 빈칸에 들어갈 값(식 또는 숫자)을 쓰시오. 입력은 (B, 3, 32, 32)이고 MaxPool2d(2)를 세 번 지난다.\n\nclass SimpleCNN_proj2(nn.Module):\n    def __init__(self):\n        super().__init__()\n        self.conv1 = nn.Conv2d(3, 8, kernel_size=3, padding=1)\n        self.bn1 = nn.BatchNorm2d(8)\n        self.conv2 = nn.Conv2d(8, 16, kernel_size=3, padding=1)\n        self.bn2 = nn.BatchNorm2d(16)\n        self.conv3 = nn.Conv2d(16, 32, kernel_size=5, padding=2)\n        self.bn3 = nn.BatchNorm2d(32)\n        self.relu = nn.ReLU()\n        self.pool = nn.MaxPool2d(kernel_size=2)\n        self.flatten = nn.Flatten()\n        self.dropout = nn.Dropout(p=0.3)\n        self.fc = nn.Linear(________, 10)",
+  "answer": "32 * 4 * 4 (= 512)",
+  "explain": "32 → 16 → 8 → 4로 줄고 마지막 채널이 32라서 32 × 4 × 4 = 512예요(torch로 확인).",
+  "src": "과제2 교수 풀이 셀 6"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[shape 추적] 과제2 SimpleCNN_proj2에 (B, 3, 32, 32)를 넣었을 때, conv3 → bn3 → relu를 지난 직후(pool 전) shape은?",
+  "choices": [
+   "(B, 32, 4, 4)",
+   "(B, 32, 8, 8)",
+   "(B, 16, 8, 8)",
+   "(B, 32, 6, 6)",
+   "(B, 32, 16, 16)"
+  ],
+  "answer": 1,
+  "explain": "conv3에 들어가는 건 (B, 16, 8, 8)이고 kernel 5, padding 2라 (8 + 4 − 5) + 1 = 8을 유지해요. 채널만 32가 돼요.",
+  "src": "과제2 교수 풀이 셀 6"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[파라미터 수] 과제2 SimpleCNN_proj2의 전체 학습 파라미터 수는?",
+  "choices": [
+   "14,336",
+   "17,914",
+   "19,466",
+   "19,354",
+   "23,000"
+  ],
+  "answer": 2,
+  "explain": "224 + 16 + 1,168 + 32 + 12,832 + 64 + 5,130 = 19,466이에요. 교수 풀이 출력과 torch 실행이 같아요.",
+  "src": "과제2 교수 풀이 셀 8"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[conv3 파라미터] nn.Conv2d(16, 32, kernel_size=5, padding=2)의 파라미터 수는?",
+  "choices": [
+   "4,640",
+   "12,800",
+   "12,832",
+   "12,816",
+   "25,632"
+  ],
+  "answer": 2,
+  "explain": "32 × 16 × 5 × 5 + 32 = 12,800 + 32 = 12,832예요. padding은 파라미터 수와 상관없어요.",
+  "src": "과제2 교수 풀이 셀 8"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[batch 수] train 6,000 / val 2,000 / test 2,000을 batch_size=64(drop_last=False)로 나눴을 때 len(train_loader), len(val_loader), len(test_loader)는?",
+  "choices": [
+   "93, 31, 31",
+   "94, 32, 32",
+   "94, 31, 31",
+   "6000, 2000, 2000",
+   "93, 32, 32"
+  ],
+  "answer": 1,
+  "explain": "나누고 올림해요. 6,000/64 = 93.75 → 94, 2,000/64 = 31.25 → 32. 교수 풀이 출력 '94 32 32'와 같아요.",
+  "src": "과제2 교수 풀이 셀 4"
+ },
+ {
+  "ch": "f_bn",
+  "type": "mc",
+  "q": "[해상도] 과제2 모델에 32×32 대신 64×64 컬러 이미지를 넣으려 한다. 반드시 바꿔야 하는 곳은?",
+  "choices": [
+   "conv1의 in_channels",
+   "모든 Conv2d의 kernel_size",
+   "BatchNorm2d의 num_features",
+   "fc의 in_features (512 → 2,048)",
+   "Dropout의 p"
+  ],
+  "answer": 3,
+  "explain": "Conv·BN 파라미터는 이미지 크기와 무관해요. Flatten 직전이 (32, 8, 8)이 되어 fc 입력만 32 × 8 × 8 = 2,048로 바뀌어요. 그대로 두면 행렬 곱 shape 에러가 나요(torch로 확인).",
+  "src": "12/14 녹취 H-1"
+ }
+]

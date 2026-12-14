@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q2. skip connection, F(x) + x가 뭐예요? ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k7"><a href="index.html#c17">← 보드</a><span>ResNet과 전이학습 · 2/14</span></div><h1>Q2. skip connection, F(x) + x가 뭐예요? ★★★</h1>
+<p><b>답.</b> 층 두 개를 거친 결과 F(x)에 <b>들어온 입력 x를 그대로 더해 주는 것</b>이에요. 더해 주는 길을 <a class="w" href="words.html#w191" data-w="191">skip connection</a>(지름길 연결) 또는 shortcut이라고 해요.</p>
+<p>F(x)는 "층을 통과하며 계산된 값", x는 "원래 들어온 값"이에요. 둘을 더하면 x가 층을 건너뛰고(skip) 바로 뒤로 전달돼요. 그러면 앞쪽 값이 조금만 바뀌어도 그 변화가 지름길을 타고 <a class="w" href="words.html#w99" data-w="99">loss</a>까지 바로 닿아요. 다이얼을 돌리면 loss가 바뀌니까 <a class="w" href="words.html#w83" data-w="83">gradient</a>가 0이 안 되고, 앞쪽 층도 <a class="w" href="words.html#w135" data-w="135">학습</a>돼요.</p>
+<p>이 아이디어 덕분에 수십, 수백 층짜리 깊은 모델도 학습할 수 있게 됐어요. 이렇게 지름길을 단 블록을 <b><a class="w" href="words.html#w193" data-w="193">residual block</a>(잔차 블록)</b>, 그 블록을 쌓은 모델을 <b><a class="w" href="words.html#w190" data-w="190">ResNet</a></b>(Residual Network)이라고 불러요.</p>
+<div class="paper"><svg viewBox="0 0 640 150" style="max-width:640px;width:100%;background:#f7f9fc;border-radius:10px" font-family="sans-serif" font-size="14" fill="#1b2333">
+  <text x="14" y="78">x</text>
+  <line x1="30" y1="74" x2="70" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <rect x="70" y="54" width="170" height="40" rx="8" fill="#e3ecfb" stroke="#1b2333"/>
+  <text x="80" y="79">conv1 → BN → ReLU</text>
+  <line x1="240" y1="74" x2="270" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <rect x="270" y="54" width="130" height="40" rx="8" fill="#e3ecfb" stroke="#1b2333"/>
+  <text x="282" y="79">conv2 → BN</text>
+  <line x1="400" y1="74" x2="440" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <circle cx="455" cy="74" r="15" fill="#fff4d6" stroke="#1b2333"/>
+  <text x="449" y="79">+</text>
+  <line x1="470" y1="74" x2="500" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <rect x="500" y="54" width="70" height="40" rx="8" fill="#e3ecfb" stroke="#1b2333"/>
+  <text x="514" y="79">ReLU</text>
+  <line x1="570" y1="74" x2="610" y2="74" stroke="#1b2333" stroke-width="2"/>
+  <text x="614" y="78">out</text>
+  <polyline points="45,74 45,128 455,128 455,89" fill="none" stroke="#c0392b" stroke-width="2"/>
+  <text x="170" y="145" fill="#c0392b">지름길 shortcut(x) — x를 그대로(또는 1×1 Conv로 맞춰) 더함</text>
+  <text x="250" y="40">여기까지가 F(x)</text>
+</svg></div>
+<div class="box eg"><span class="t">비유 — 전화 게임의 쪽지</span>
+<p>귓속말이 여러 사람을 거치며 흐려져도, 원래 문장을 적은 쪽지(x)를 같이 넘기면 뒷사람이 "원래 말 + 바뀐 부분"을 함께 받아요. 앞사람 말이 조금만 바뀌어도 뒤에서 바로 알아챌 수 있어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"ResNet은 F(x) + x처럼 입력을 출력에 더하는 skip connection으로, gradient가 앞쪽 층까지 잘 전달되게 해서 깊은 모델도 학습되게 한다." 키워드는 <b>더하기(+)</b>, <b>gradient 전달</b>, <b>깊은 모델</b>이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — skip connection은 x를 F(x)에 곱하나요, 더하나요?</summary>
+<p>더해요. F(x) + x예요. <a class="w" href="words.html#w48" data-w="48">이어 붙이기</a>(cat)나 곱하기가 아니에요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q2. skip connection, F(x) + x가 뭐예요? ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c17-03.html">다음 카드 → Q3. 더하려면 왜 shape이 같아야 해요? 보통은 x를 그대로 더해요? ★★</a><div class="pn"><a href="c17-01.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c17"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 8주차 · Week08_2_ResNet_Transfer_Learning.ipynb · Week08 슬라이드(1211) · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

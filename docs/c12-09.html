@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q9. nn.CrossEntropyLoss에는 무엇을 어떤 모양으로 넣어요? ★★★ 시험 단골 · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k2"><a href="index.html#c12">← 보드</a><span>Week05 후반 — 분류 학습과 검증 (11/9 결석 주) · 9/15</span></div><h1>Q9. nn.CrossEntropyLoss에는 무엇을 어떤 모양으로 넣어요? ★★★ 시험 단골</h1>
+<p><b>답.</b> 첫째 칸에 <a class="w" href="words.html#w152" data-w="152">softmax</a> 하지 않은 <a class="w" href="words.html#w151" data-w="151">logits</a> <b>(B, C) float</b>, 둘째 칸에 <a class="w" href="words.html#w101" data-w="101">정답</a> <a class="w" href="words.html#w2" data-w="2">번호</a> <b>(B,) int64</b>를 넣어요. 결과는 <a class="w" href="words.html#w114" data-w="114">batch</a> <a class="w" href="words.html#w132" data-w="132">평균 loss</a> 숫자 하나예요.</p>
+<p><a class="w" href="words.html#w104" data-w="104">CrossEntropyLoss</a>는 안에서 softmax와 −log를 알아서 해요. 그래서 모델 <a class="w" href="words.html#w70" data-w="70">forward</a>에 softmax를 넣으면 안 돼요. softmax를 먼저 하고 넣으면 <b><a class="w" href="words.html#w14" data-w="14">에러</a> 없이 틀린 값</b>이 나와서 더 위험해요.</p>
+<p><a class="w" href="words.html#w110" data-w="110">회귀</a>의 <a class="w" href="words.html#w102" data-w="102">MSELoss</a>는 예측과 정답 <a class="w" href="words.html#w35" data-w="35">shape</a>이 같아야 했지만, CrossEntropyLoss는 (B, C)와 (B,)로 shape이 <b>다른 게 정상</b>이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>자동 채점기에 "원점수표"와 "정답 번호 목록"을 넣으면 채점기가 알아서 환산(softmax)하고 감점(−log)해서 평균 점수 하나를 줘요. 이미 환산한 표를 넣으면 두 번 환산돼서 엉뚱한 점수가 나와요.</p>
+</div>
+<div class="code">logits = torch.tensor([[2.0, 1.0, 0.1],
+                       [0.5, 2.5, 0.0]])
+y = torch.tensor([0, 1])
+criterion = nn.CrossEntropyLoss()
+print(round(criterion(logits, y).item(), 4))
+print(round(criterion(logits.softmax(dim=1), y).item(), 4))
+criterion(logits, torch.tensor([0., 1.]))</div>
+<div class="code">0.3069
+0.738
+RuntimeError: expected target dtype to be Long or Byte, but got Float</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">단계</th><th>계산</th></tr>
+  <tr><td>1. softmax</td><td>1행 [0.6590, 0.2424, 0.0986], 2행 [0.1112, 0.8214, 0.0674]</td></tr>
+  <tr><td>2. 정답 칸</td><td>1행 0번 0.6590, 2행 1번 0.8214</td></tr>
+  <tr><td>3. <a class="w" href="words.html#w113" data-w="113">sample</a>별 −ln</td><td>0.4170, 0.1967</td></tr>
+  <tr><td>4. 평균</td><td>(0.4170 + 0.1967) ÷ 2 = <b>0.3069</b></td></tr>
+  <tr><td>softmax 먼저 넣음</td><td>에러 없이 0.738 (틀린 값)</td></tr>
+  <tr><td>정답을 float로</td><td>RuntimeError</td></tr>
+  <tr><td>정답을 (B, 1) 모양으로</td><td>RuntimeError: 0D or 1D target <a class="w" href="words.html#w31" data-w="31">tensor</a> expected</td></tr>
+</table></div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>외울 한 줄은 "CrossEntropyLoss(logits (B,C), y (B,) long), softmax 넣지 않기, 결과는 평균 숫자 하나"예요. 원-핫 (B, C) 정답, softmax 확률 입력, (B,) 텐서 출력은 모두 틀린 보기예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — batch 64, 클래스 10일 때 criterion(logits, y)의 결과 shape은?</summary>
+<p>숫자 하나(shape ())예요. 기본이 평균이라서예요(torch 확인).</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q9. nn.CrossEntropyLoss에는 무엇을 어떤 모양으로 넣어요? ★★★ 시험 단골"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c12-10.html">다음 카드 → Q10. 정확도(accuracy)는 어떻게 계산해요? ★★★</a><div class="pn"><a href="c12-08.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c12"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 10~11주차 · Week05 업데이트1117 노트북 · 11/16 녹취(11/9 재설명) · 중간 13·20번</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

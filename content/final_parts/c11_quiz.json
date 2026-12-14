@@ -1,0 +1,288 @@
+[
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[return 빠짐] 다음 코드를 실행하면 어떻게 되나요?\n\ndef make_loaders(seed=42, batch_size=64):\n    a = [1, 2]\n    b = [3]\ntrain_loader, val_loader = make_loaders()",
+  "choices": [
+   "train_loader만 None이 되고 val_loader는 [3]이다",
+   "아무 일도 일어나지 않는다",
+   "TypeError가 난다(None을 두 개로 나눌 수 없음)",
+   "train_loader와 val_loader 둘 다 None이 된다",
+   "정상 실행되고 train_loader는 [1, 2]다"
+  ],
+  "answer": 2,
+  "explain": "return이 없는 함수는 None을 돌려줘요. None 하나를 변수 두 개로 나눌 수 없어서 'cannot unpack non-iterable NoneType object' 에러가 나요. 교수님이 make_loaders에서 '중요'라고 한 자리예요.",
+  "src": "11/30 06:51 · Week06 셀 9"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[기본값] 출력은?\n\ndef f(seed=42, batch_size=64):\n    return seed, batch_size\nprint(f(batch_size=32))",
+  "choices": [
+   "(42, 32)",
+   "(32, 64)",
+   "(42, 64)",
+   "에러",
+   "(32, 32)"
+  ],
+  "answer": 0,
+  "explain": "batch_size만 32로 넘겼고 seed는 안 넘겼으니 기본값 42를 써요. return a, b는 튜플로 돌려줘서 괄호가 붙어 찍혀요.",
+  "src": "Week06 make_loaders"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[+= 누적] 출력은?\n\ntotal_loss, total_samples = 0.0, 0\nfor loss_value, n in [(0.4, 10), (0.8, 10), (1.0, 5)]:\n    total_loss += loss_value * n\n    total_samples += n\nprint(round(total_loss / total_samples, 2))",
+  "choices": [
+   "0.7",
+   "0.73",
+   "2.2",
+   "17.0",
+   "0.68"
+  ],
+  "answer": 4,
+  "explain": "(0.4×10 + 0.8×10 + 1.0×5) ÷ (10+10+5) = 17 ÷ 25 = 0.68이에요. 0.73은 세 평균을 그냥 평균한 값(함정)이에요.",
+  "src": "Week05 셀 43 train_one_epoch"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[for 반복 횟수] 출력은?\n\nds = TensorDataset(torch.zeros(5000, 1, 28, 28), torch.zeros(5000, dtype=torch.long))\nloader = DataLoader(ds, batch_size=64, shuffle=True)\ncount = 0\nfor x, y in loader:\n    count += 1\nprint(count, x.shape[0])",
+  "choices": [
+   "79 64",
+   "80 8",
+   "78 64",
+   "79 8",
+   "5000 64"
+  ],
+  "answer": 3,
+  "explain": "for x, y in loader는 batch 수만큼 돌아요. 5,000 = 64×78 + 8이라 79번이고, 반복이 끝난 뒤 x에는 마지막 batch(8장)가 남아요.",
+  "src": "Week06 셀 10 · 10/19 2:06:15"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[튜플 풀기] 출력은?\n\npairs = [(1, 10), (2, 20), (3, 30)]\ns = 0\nfor a, b in pairs:\n    s += b\nprint(s, a)",
+  "choices": [
+   "6 3",
+   "에러",
+   "60 1",
+   "66 3",
+   "60 3"
+  ],
+  "answer": 4,
+  "explain": "짝마다 a에 앞 값, b에 뒤 값이 들어가요. s는 10+20+30 = 60이고, 반복이 끝나면 a에는 마지막 값 3이 남아요. for x, y in loader와 같은 모양이에요.",
+  "src": "0장 0-6 · Week05 셀 43"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[딕셔너리] 출력은?\n\nhistory = {\"loss\": [], \"acc\": []}\nfor e in range(3):\n    history[\"acc\"].append(e * 0.1)\nprint(len(history[\"acc\"]), len(history[\"loss\"]))",
+  "choices": [
+   "3 0",
+   "에러",
+   "0 3",
+   "2 0",
+   "3 3"
+  ],
+  "answer": 0,
+  "explain": "\"acc\" 서랍의 리스트에만 세 번 덧붙였어요. \"loss\" 리스트는 손대지 않아 비어 있어요.",
+  "src": "Week06 셀 22 history"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[best 저장 >] 출력은?\n\nbest_accuracy, best_epoch, saves = -1.0, 0, 0\nfor epoch, val_accuracy in enumerate([0.80, 0.82, 0.82, 0.81], start=1):\n    improved = val_accuracy > best_accuracy\n    if improved:\n        best_accuracy = val_accuracy\n        best_epoch = epoch\n        saves += 1\nprint(best_epoch, saves)",
+  "choices": [
+   "3 3",
+   "2 3",
+   "4 4",
+   "3 2",
+   "2 2"
+  ],
+  "answer": 4,
+  "explain": "0.80(저장) → 0.82(저장) → 0.82는 >가 False(동점) → 0.81도 False. 동점이면 먼저 것이 남아 best_epoch 2, 저장 2번이에요.",
+  "src": "Week06 셀 19·22 · 11/30 43:58"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[best 저장 >=] 위와 같은 코드에서 비교만 >=로 바꿨습니다. 출력은?\n\nbest_accuracy, best_epoch, saves = -1.0, 0, 0\nfor epoch, val_accuracy in enumerate([0.80, 0.82, 0.82, 0.81], start=1):\n    improved = val_accuracy >= best_accuracy\n    if improved:\n        best_accuracy = val_accuracy\n        best_epoch = epoch\n        saves += 1\nprint(best_epoch, saves)",
+  "choices": [
+   "3 2",
+   "3 3",
+   "2 2",
+   "4 4",
+   "2 3"
+  ],
+  "answer": 1,
+  "explain": ">=는 같아도 True라서 3 epoch의 0.82도 저장돼요. best_epoch이 나중 것(3)으로 덮이고 저장은 3번이에요.",
+  "src": "Week06 셀 19 규칙 2"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[한 줄 if] 출력은?\n\nimproved = False\nmark = \" <- best\" if improved else \"\"\nprint(f\"[{mark}]\")",
+  "choices": [
+   "[False]",
+   "[ <- best]",
+   "에러",
+   "[]",
+   "[mark]"
+  ],
+  "answer": 3,
+  "explain": "값1 if 조건 else 값2는 조건이 False면 값2(빈 글자)를 골라요. 그래서 대괄호 사이에 아무것도 없어요.",
+  "src": "Week06 셀 22"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[f-string %] 출력은?\n\nval_acc = 0.6512\nprint(f\"{val_acc:.2%}\")",
+  "choices": [
+   "6512%",
+   "0.65",
+   "65.1%",
+   "0.6512%",
+   "65.12%"
+  ],
+  "answer": 4,
+  "explain": ":.2%는 100을 곱하고 소수 둘째 자리까지 찍은 뒤 %를 붙여요. 변수 값은 여전히 0.6512예요.",
+  "src": "Week06 셀 22 출력 형식"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[f-string 2d·4f] 출력은?\n\nepoch, loss = 3, 0.912345\nprint(f\"Epoch {epoch:2d}: loss={loss:.4f}\")",
+  "choices": [
+   "Epoch  3: loss=0.91",
+   "Epoch 3: loss=0.9123",
+   "Epoch 03: loss=0.912345",
+   "Epoch  3: loss=0.9123",
+   "Epoch 3: loss=0.9124"
+  ],
+  "answer": 3,
+  "explain": ":2d는 정수를 2칸 너비로 찍어 3 앞에 빈칸이 하나 생겨요. :.4f는 소수 넷째 자리까지라 0.9123이에요.",
+  "src": "Week05 셀 47 · Week06 셀 22"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[super().__init__()] 다음 코드를 실행하면?\n\nclass Bad(nn.Module):\n    def __init__(self):\n        self.fc = nn.Linear(2, 2)\nm = Bad()",
+  "choices": [
+   "fc가 자동으로 등록된다",
+   "모델을 만드는 순간 AttributeError가 난다",
+   "정상 실행된다",
+   "m(x)를 부를 때만 에러가 난다",
+   "파라미터 수가 0이 된다"
+  ],
+  "answer": 1,
+  "explain": "super().__init__()이 없으면 nn.Module의 부품 장부가 없어서, self.fc에 층을 붙이는 순간 'cannot assign module before Module.__init__() call' 에러가 나요.",
+  "src": "중간 8번 · Week07 셀 37"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[model(x)] model이 nn.Module을 상속한 클래스의 인스턴스일 때 logits = model(x)에 대한 설명으로 옳은 것은?",
+  "choices": [
+   "forward(x)가 실행되고 그 반환값이 logits에 들어간다",
+   "backward가 자동으로 실행된다",
+   "forward를 직접 써야 해서 에러가 난다",
+   "__init__이 다시 실행되어 층이 새로 만들어진다",
+   "optimizer.step()이 함께 실행된다"
+  ],
+  "answer": 0,
+  "explain": "model(x)라고 쓰면 PyTorch가 안에서 forward(x)를 불러요. __init__은 모델을 만들 때 한 번만 실행되고, backward·step은 따로 불러야 해요.",
+  "src": "중간 9번 · Week05 셀 43"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[with torch.no_grad()] 옳은 설명은?",
+  "choices": [
+   "torch.no_grad()는 Dropout을 평가용으로 바꾼다",
+   "with 블록이 끝나도 기울기 기록은 계속 꺼져 있다",
+   "with torch.no_grad(): 블록 안에서만 기울기 기록이 꺼진다",
+   "no_grad 블록 안에서도 backward로 가중치를 고칠 수 있다",
+   "model.eval()을 호출하면 그 뒤 forward에서 기울기 기록이 꺼진다"
+  ],
+  "answer": 2,
+  "explain": "with는 들여쓴 블록 안에서만 효과가 있어요. 기울기를 끄는 건 no_grad이고, eval()은 모드만 바꿔요(eval만 하면 requires_grad가 True로 남는 것을 torch로 확인).",
+  "src": "Week05 셀 43 주석 · 11/16 33:48"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[argmax·정답 수] 출력은?\n\nlogits = torch.tensor([[0.1, 0.9, 0.3, 0.2],\n                       [1.2, 0.4, 0.8, 0.0],\n                       [0.3, 0.2, 0.1, 0.7]])\ny = torch.tensor([1, 2, 3])\npred = logits.argmax(dim=1)\ncorrect = (pred == y).sum().item()\nprint(pred.tolist(), correct)",
+  "choices": [
+   "[0.9, 1.2, 0.7] 2",
+   "[1, 0, 2] 1",
+   "[1, 0, 3] 3",
+   "[1, 0, 3] 2",
+   "[1, 2, 3] 3"
+  ],
+  "answer": 3,
+  "explain": "행마다 가장 큰 칸의 번호예요. 0.9는 1번, 1.2는 0번, 0.7은 3번 → [1, 0, 3]. 정답 [1, 2, 3]과 비교하면 1번째와 3번째만 맞아 2개예요.",
+  "src": "Week05 셀 34·43"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[argmax shape] 출력은?\n\nlogits = torch.randn(32, 10)\nprint(tuple(logits.argmax(dim=1).shape), tuple(logits.argmax(dim=0).shape))",
+  "choices": [
+   "(32, 1) (1, 10)",
+   "(32, 10) (32, 10)",
+   "(10,) (32,)",
+   "() ()",
+   "(32,) (10,)"
+  ],
+  "answer": 4,
+  "explain": "dim=1은 한 행 안에서 고르니 행 수 32개가 남아 (32,)예요. dim=0으로 잘못 쓰면 열마다 골라 (10,)이 나와요.",
+  "src": "Week05 셀 43"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[파라미터 수] 출력은?\n\nmodel = nn.Sequential(nn.Flatten(), nn.Linear(784, 64), nn.ReLU(), nn.Linear(64, 10))\nprint(sum(p.numel() for p in model.parameters()))",
+  "choices": [
+   "50826",
+   "848",
+   "50240",
+   "50176",
+   "50890"
+  ],
+  "answer": 4,
+  "explain": "Linear마다 in×out+out이에요. 784×64+64 = 50,240, 64×10+10 = 650, 합 50,890. Flatten·ReLU는 0개예요.",
+  "src": "Week06 셀 15 · 11/30 27:51"
+ },
+ {
+  "ch": "f_py",
+  "type": "short",
+  "q": "[.item()] 다음 코드의 출력(자료형 이름)은?\n\nloss = torch.tensor(0.25)\nprint(type(loss.item()).__name__)",
+  "answer": "float",
+  "explain": ".item()은 값 하나짜리 텐서에서 파이썬 숫자를 꺼내요. 0.25는 실수라 float예요. 그래서 total_loss += loss.item() * n처럼 보통 숫자로 더할 수 있어요.",
+  "src": "Week05 셀 43"
+ },
+ {
+  "ch": "f_py",
+  "type": "ox",
+  "q": "[.to(device)] x = x.to(device)를 하면 x의 shape이 장치에 맞게 바뀐다.",
+  "answer": false,
+  "explain": ".to(device)는 데이터를 CPU나 GPU로 옮기기만 하고 shape은 그대로예요. 모델과 데이터가 같은 장치에 있어야 해서 x, y 둘 다 옮겨요.",
+  "src": "중간 14번 · Week05 셀 43"
+ },
+ {
+  "ch": "f_py",
+  "type": "mc",
+  "q": "[코드 빈칸] best 저장 코드에서 val accuracy가 동점일 때 먼저 기록한 epoch을 남기려면 빈칸에 들어갈 기호는?\n\nimproved = val_accuracy ____ best_accuracy\nif improved:\n    best_accuracy = val_accuracy\n    torch.save(model.state_dict(), checkpoint_path)",
+  "choices": [
+   ">=",
+   "=",
+   "<",
+   ">",
+   "=="
+  ],
+  "answer": 3,
+  "explain": ">는 같으면 False라 동점이면 저장하지 않아 먼저 것이 남아요. >=는 동점도 저장해 나중 것으로 덮어써요. =는 비교가 아니라 넣기예요.",
+  "src": "Week06 셀 19·22 · 공식 카드"
+ }
+]

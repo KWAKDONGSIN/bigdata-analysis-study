@@ -1,0 +1,390 @@
+<!-- 14장: Week07 CNN 기초 문답. 왜 CNN, 합성곱 손계산, kernel 학습, 출력 크기 공식, Conv2d 인자·weight shape·파라미터 수, batch 1과 16, ReLU·MaxPool, 최신(1204) SimpleCNN·SimpleCNN_pool, 12/7 손 실습, 실습3 결과 -->
+<h2>Week07 CNN 기초 — 합성곱·출력 크기·파라미터</h2>
+<p class="lead">6주차까지는 그림을 한 줄로 펴서(Flatten) Linear에 넣었어요. 7주차는 그림 모양을 그대로 둔 채 작은 창(kernel)을 밀면서 무늬를 찾는 CNN(합성곱 신경망)을 배워요. 시험에 바로 나오는 것은 <b>출력 크기 공식, Conv2d weight shape과 파라미터 수, 모델 shape 따라가기</b> 세 가지예요. 이 장의 모델 숫자는 교수님이 12/4에 새로 올린 최신 노트북 기준이에요.</p>
+
+<div class="box eg"><span class="t">비유 — 돋보기로 훑기</span>
+<p>큰 사진에서 "고양이 귀"를 찾을 때 사진 전체를 한 줄로 잘라 늘어놓지 않죠. 작은 돋보기를 왼쪽 위부터 한 칸씩 옮기며 "여기 뾰족한 무늬가 있나?"를 봐요. CNN의 kernel이 그 돋보기예요.</p>
+</div>
+
+<div class="box def"><span class="t">먼저 알아 둘 것 — 최신 자료가 기준이에요</span>
+<p>11/30에 배운 옛 노트북의 SimpleCNN(Conv 1→8, 8→16, 파라미터 9,098개)은 12/4 업데이트에서 <b>다른 모델로 바뀌었어요</b>. 지금 SimpleCNN은 pool 없는 54,426개짜리이고, pool을 넣은 SimpleCNN_pool은 3,226개예요. 교수님이 최신 자료로 공부하라고 했고 시험 문제도 최신 자료로 만든다고 했으니 새 숫자를 외우세요. 문제에 클래스 정의가 나오면 이름보다 <b>정의를 보고</b> 계산해요.</p>
+</div>
+
+<h3>Q1. MLP로도 되는데 왜 CNN을 써요?</h3>
+<p><b>답.</b> MLP는 그림을 Flatten으로 한 줄로 펴는 순간 "어떤 픽셀이 이웃인지"라는 공간 정보를 잃어요. CNN은 (B, C, H, W) 모양을 유지하고 이웃 픽셀끼리 계산해요.</p>
+<p>28×28 그림을 784칸 한 줄로 펴면, 위아래로 붙어 있던 두 픽셀이 28칸이나 떨어져요. MLP는 출력 하나가 784칸 전부와 연결돼 있어서 이웃인지 아닌지를 따지지 않아요.</p>
+<p>CNN은 출력 한 칸을 정할 때 3×3 같은 작은 영역만 봐요. 교수님 말로는 "관여한 픽셀이 여기 9개밖에 없어요". 그리고 같은 kernel을 모든 위치에 똑같이 써서(가중치 공유) 파라미터가 적어요.</p>
+<table>
+  <tr><th>구분</th><th>MLP</th><th>CNN</th></tr>
+  <tr><td>입력 모양</td><td>(B, 784)로 폄</td><td>(B, C, H, W) 그대로</td></tr>
+  <tr><td>출력 한 칸이 보는 범위</td><td>784 픽셀 전부</td><td>작은 영역(예: 3×3)</td></tr>
+  <tr><td>이웃 정보</td><td>펴는 순간 사라짐</td><td>살아 있음</td></tr>
+  <tr><td>가중치</td><td>위치마다 다름</td><td>같은 kernel을 모든 위치에 재사용</td></tr>
+</table>
+<div class="box eg"><span class="t">비유</span>
+<p>퍼즐 조각을 한 줄로 늘어놓으면 어느 조각이 옆에 붙어 있었는지 알 수 없어요. CNN은 퍼즐판 위에서 바로 옆 조각끼리 비교해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"Flatten하면 무엇을 잃나?" → 픽셀이 서로 이웃이라는 <b>공간 구조 정보</b>. CNN의 장점은 "공간 정보 유지, 가중치 공유로 파라미터가 적음".</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 3×3 kernel을 쓰는 CNN에서 출력 한 칸 계산에 관여하는 입력 픽셀은 몇 개인가요(채널 1개)?</summary>
+<p>9개예요. 3×3 창 안의 픽셀만 봐요.</p></details>
+
+<h3>Q2. 합성곱(convolution)은 손으로 어떻게 계산해요? <span class="st">★★</span></h3>
+<p><b>답.</b> kernel을 입력 위에 겹쳐 놓고 <b>같은 자리끼리 곱한 뒤 9개를 전부 더해요</b>. 그 합이 출력 한 칸이에요. 한 칸씩 옮기며 반복해요.</p>
+<p>행렬 곱이 아니라 "원소별 곱의 합"이에요. 곱하기 9번, 더하기 한 번이라고 기억하면 돼요. bias가 있으면 마지막에 더해요.</p>
+<p>아래는 Week07 슬라이드 4쪽 예시예요. 5×5 입력에 3×3 kernel을 놓아요.</p>
+<div class="code">입력 x (5×5)          kernel (3×3)
+1 2 0 1 3            +1 +2  0
+0 1 3 1 0            -1 +1 +2
+2 0 1 2 1             0 -1 +1
+1 3 0 1 2
+0 1 2 0 1
+
+out[0,0] = 1·1 + 2·2 + 0·0
+         + 0·(-1) + 1·1 + 3·2
+         + 2·0 + 0·(-1) + 1·1
+         = 1 + 4 + 0 + 0 + 1 + 6 + 0 + 0 + 1 = 13
+
+전체 출력 (3×3)
+13   7  -1
+-1  13   9
+ 5  -1  11</div>
+<table>
+  <tr><th style="width:30%">단계</th><th>무슨 뜻</th></tr>
+  <tr><td>창 놓기</td><td>입력 왼쪽 위 3×3(1 2 0 / 0 1 3 / 2 0 1)에 kernel을 겹쳐요</td></tr>
+  <tr><td>같은 자리끼리 곱</td><td>9쌍을 하나씩 곱해요</td></tr>
+  <tr><td>전부 더하기</td><td>9개 곱을 더하면 13. 이게 out[0,0]</td></tr>
+  <tr><td>한 칸 옮기기</td><td>오른쪽으로 한 칸 밀어 out[0,1]을 구해요. 가로 3곳, 세로 3곳이라 출력은 3×3</td></tr>
+</table>
+<p>전체 출력은 <code>nn.Conv2d(1, 1, 3, bias=False)</code>에 이 kernel을 넣어 torch로 돌려 확인했어요. 세로 경계 kernel(+1 0 −1을 세 줄)로 가운데 3×3이 1로 채워진 5×5 그림을 훑으면 <code>[[-2,0,2],[-3,0,3],[-2,0,2]]</code>이 나와요. 가운데 열이 0인 건 kernel 가운데 열이 0이라서예요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>도장(kernel)을 종이에 찍는 것과 비슷해요. 도장 무늬와 종이 무늬가 잘 겹칠수록 큰 숫자가 나와요. 도장을 한 칸씩 옮겨 가며 찍은 결과를 모은 게 출력이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>시험지 여백에 3×3 창만 따로 옮겨 적고, 같은 자리끼리 곱한 9개를 한 줄로 쓴 뒤 더하세요. 마이너스 부호를 놓치는 게 가장 흔한 실수예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 입력 [[1,0,2],[0,1,0],[3,0,1]]에 kernel [[1,0],[0,1]](stride 1, padding 0)을 쓰면 out[0,0]은?</summary>
+<p>2예요. 1·1 + 0·0 + 0·0 + 1·1 = 2. 전체 출력은 [[2,0],[0,2]]예요(torch로 확인).</p></details>
+
+<h3>Q3. kernel 숫자(+1, −1 같은 것)는 사람이 정해 줘요?</h3>
+<p><b>답.</b> 아니에요. kernel 값은 Linear weight처럼 처음엔 무작위로 시작하고 학습으로 바뀌어요. +1, 0, −1은 계산을 보여 주려고 넣은 설명용 숫자예요.</p>
+<p>Conv2d의 weight는 <code>requires_grad=True</code>인 학습 파라미터예요. <code>loss.backward()</code>로 gradient를 구하고 <code>optimizer.step()</code>으로 조금씩 고쳐요. 학습이 끝난 첫 층 kernel을 보면 세로·가로 경계를 찾는 모양이 되곤 해요. 다만 그 과제에 필요할 때만 그렇게 돼요.</p>
+<p>슬라이드 실험에서는 무작위 kernel 하나가 200 epoch 뒤 세로 경계 모양이 됐고 loss가 0.69에서 0.02로 줄었어요. loss(과제)가 kernel 모양을 정한다는 뜻이에요.</p>
+<div class="box eg"><span class="t">비유 — 교수님의 다이얼 (12/7)</span>
+<p>weight 하나하나를 라디오 다이얼이라고 생각해요. 다이얼을 살짝 돌려 봐서 loss가 줄면 그쪽으로 돌려요. 돌려도 loss가 안 변하면 기울기가 0이라 <code>w ← w − lr × 0</code>으로 그대로 둬요. 이 "살짝 돌려 보기"를 수식으로 한 것이 gradient예요. kernel 9칸도 다이얼 9개예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"kernel 값은 사람이 미리 정해 준다" → 틀림. "kernel은 무작위로 시작해 학습으로 바뀐다" → 맞음.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 어떤 kernel 값을 살짝 바꿔도 loss가 전혀 안 변하면 그 값의 gradient는?</summary>
+<p>0이에요. 그래서 업데이트해도 값이 그대로예요.</p></details>
+
+<h3>Q4. 출력 크기는 어떻게 계산해요? <span class="st">★★★ 시험 단골</span></h3>
+<p><b>답.</b> <code>H_out = ⌊(H + 2P − K) / S⌋ + 1</code>이에요. ⌊ ⌋는 소수점 아래를 버리는 내림이에요.</p>
+<table>
+  <tr><th>기호</th><th>이름</th><th>뜻</th></tr>
+  <tr><td>H</td><td>입력 크기</td><td>세로(가로도 같은 방식)</td></tr>
+  <tr><td>K</td><td>kernel_size</td><td>창 크기. 3이면 3×3</td></tr>
+  <tr><td>S</td><td>stride</td><td>한 번에 옮기는 칸 수</td></tr>
+  <tr><td>P</td><td>padding</td><td>가장자리에 두르는 0의 줄 수</td></tr>
+</table>
+<p>P에 2를 곱하는 건 위아래(좌우) <b>양쪽</b>에 두르기 때문이에요. K를 빼는 건 창이 클수록 움직일 자리가 줄기 때문이에요. 나누어떨어지지 않으면 내려요.</p>
+<p>가장 자주 나오는 꼴은 <b>크기 유지</b>예요. stride 1일 때 K=3이면 P=1, K=5면 P=2를 주면 크기가 그대로예요. 규칙은 P = (K − 1) ÷ 2예요.</p>
+<table>
+  <tr><th>H, K, S, P</th><th>공식 → 대입</th><th>답</th></tr>
+  <tr><td>28, 3, 1, 0</td><td>(28 + 0 − 3) ÷ 1 + 1</td><td>26</td></tr>
+  <tr><td>28, 3, 1, 1</td><td>(28 + 2 − 3) ÷ 1 + 1</td><td>28 (크기 유지)</td></tr>
+  <tr><td>28, 5, 1, 2</td><td>(28 + 4 − 5) ÷ 1 + 1</td><td>28 (크기 유지)</td></tr>
+  <tr><td>28, 3, 2, 1</td><td>⌊27 ÷ 2⌋ + 1 = 13 + 1</td><td>14</td></tr>
+  <tr><td>28, 5, 1, 0</td><td>(28 − 5) ÷ 1 + 1</td><td>24</td></tr>
+  <tr><td>14, 3, 1, 0</td><td>(14 − 3) ÷ 1 + 1</td><td>12</td></tr>
+</table>
+<p>표의 답은 모두 <code>nn.Conv2d</code>에 넣어 torch로 확인했어요. 28, K3, S2, P1에서 27 ÷ 2 = 13.5를 13으로 내리는 걸 교수님이 "이 계산이 쉽지가 않아요, 헷갈려요"라고 강조했어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>길이 28칸 복도에 폭 3칸짜리 매트를 한 칸씩 옮겨 깔면 놓을 자리가 26곳이에요. 복도 양 끝에 한 칸씩 덧대면(padding 1) 30칸이 되어 28곳에 놓을 수 있어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>순서대로 ① H + 2P ② − K ③ ÷ S 하고 내림 ④ + 1. "+1을 빼먹은 13"과 "내림 안 한 13.5"가 오답 선택지로 나와요. 채널 수는 공식과 상관없이 out_channels 그대로예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 32×32 입력에 K=3, S=2, P=1이면?</summary>
+<p>16이에요. (32 + 2 − 3) ÷ 2 = 15.5 → 내림 15, + 1 = 16.</p></details>
+
+<h3>Q5. nn.Conv2d(…) 괄호 안 숫자는 각각 뭐예요?</h3>
+<p><b>답.</b> <code>nn.Conv2d(in_channels, out_channels, kernel_size, stride, padding)</code> 순서예요. in은 들어오는 채널 수, out은 <b>kernel 개수</b>(= 나오는 feature map 장 수)예요.</p>
+<p>in_channels는 첫 층이면 이미지의 채널 수예요. 흑백은 1, 컬러(RGB)는 3이에요. 그다음 층부터는 <b>앞 층의 out_channels</b>와 같아야 해요. 안 맞으면 에러가 나요.</p>
+<p>stride 기본값은 1, padding 기본값은 0이에요. 그래서 <code>nn.Conv2d(1, 4, 3)</code>처럼 앞의 셋만 써도 돼요.</p>
+<div class="code">conv = nn.Conv2d(in_channels=1, out_channels=4, kernel_size=3, stride=1, padding=1)
+#                 C_in            C_out           K              S         P</div>
+<table>
+  <tr><th style="width:24%">인자</th><th>뜻</th><th>기본값</th></tr>
+  <tr><td><code>in_channels</code></td><td>입력 채널 수. 흑백 1, RGB 3, 이후엔 앞 층 out</td><td>없음(꼭 씀)</td></tr>
+  <tr><td><code>out_channels</code></td><td>kernel 개수 = 출력 채널 수 = feature map 장 수</td><td>없음</td></tr>
+  <tr><td><code>kernel_size</code></td><td>창 크기. 3이면 3×3</td><td>없음</td></tr>
+  <tr><td><code>stride</code></td><td>옮기는 칸 수</td><td><b>1</b></td></tr>
+  <tr><td><code>padding</code></td><td>두르는 0의 줄 수</td><td><b>0</b></td></tr>
+</table>
+<p>앞 feature map이 4장인데 다음 층을 <code>Conv2d(3, 8, 3)</code>으로 만들면 "3 채널을 기대했는데 4가 들어왔다"는 RuntimeError가 나요(torch로 확인).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>콘센트 구멍 수(in)와 플러그 핀 수(앞 층 out)가 맞아야 꽂혀요. out_channels는 "돋보기를 몇 개 쓸까"예요. 돋보기 하나가 결과 지도(feature map) 한 장을 만들어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"다음 층 in_channels = 앞 층 out_channels". "out_channels = kernel 개수 = feature map 장 수". feature map shape (1, 4, 28, 28)에서 맨 앞 1은 batch, 둘째 4가 채널이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 컬러 사진을 받는 첫 Conv2d의 in_channels는?</summary>
+<p>3이에요. RGB 세 장이 겹쳐 들어와요.</p></details>
+
+<h3>Q6. Conv2d의 weight shape은 왜 순서가 거꾸로예요? <span class="st">★★★</span></h3>
+<p><b>답.</b> weight는 <code>(C_out, C_in, K, K)</code>예요. 만들 때는 (in, out) 순서로 쓰지만 weight는 out이 맨 앞이에요. Linear(in, out)의 weight가 (out, in)인 것과 같은 원리예요.</p>
+<p>out이 앞에 오는 이유는 출력 채널마다 kernel이 하나씩 있기 때문이에요. <code>Conv2d(1, 4, 3)</code>의 weight (4, 1, 3, 3)은 "1×3×3짜리 kernel이 4장"이라는 뜻이에요. 교수님은 "4 1 3 3, 거꾸로예요"라고 했어요.</p>
+<p>kernel 하나는 평면이 아니라 <b>직육면체</b>예요. <code>Conv2d(4, 8, 3)</code>이면 앞 feature map이 4장이라 kernel 하나가 4×3×3 = 36칸이에요. 4장에 동시에 대고 36개를 곱해 전부 더하면 숫자 하나가 나와요. 그런 kernel이 8개라 출력이 8장이에요. bias는 <b>kernel마다 1개</b>라서 (C_out,)이고, feature map 모든 칸에 같은 값을 더해요.</p>
+<div class="code">conv = nn.Conv2d(4, 8, 3)
+print(tuple(conv.weight.shape))
+print(tuple(conv.bias.shape))</div>
+<div class="code">(8, 4, 3, 3)
+(8,)</div>
+<table>
+  <tr><th style="width:36%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>nn.Conv2d(4, 8, 3)</code></td><td>4장을 받아 8장을 내는 3×3 합성곱 층</td></tr>
+  <tr><td><code>conv.weight.shape</code></td><td>(C_out 8, C_in 4, 3, 3). kernel 8개, 각각 4×3×3</td></tr>
+  <tr><td><code>conv.bias.shape</code></td><td>kernel마다 하나씩 8개</td></tr>
+</table>
+<div class="box eg"><span class="t">비유</span>
+<p>4겹 샌드위치(입력 4장)를 한 번에 찍는 4겹 쿠키틀이 kernel 하나예요. 쿠키틀이 8개 있으니 결과도 8장이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>생성자 (in, out, K) → weight (out, in, K, K), bias (out,). 선택지에 (1, 4, 3, 3)과 (4, 1, 3, 3)이 같이 있으면 out이 앞인 쪽을 고르세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — nn.Conv2d(3, 6, 5)의 weight shape은?</summary>
+<p>(6, 3, 5, 5)예요.</p></details>
+
+<h3>Q7. Conv2d 파라미터 수는 어떻게 세요? 이미지가 커지면 늘어나요? <span class="st">★★★</span></h3>
+<p><b>답.</b> <code>C_out × C_in × K × K + C_out</code>이에요. 이미지 크기와 <b>상관없어요</b>. 하지만 Flatten 뒤 Linear의 파라미터는 이미지(feature map) 크기에 따라 달라져요.</p>
+<p>같은 kernel을 모든 위치에 다시 쓰니까 28×28이든 224×224든 kernel 숫자 개수는 같아요. 교수님 말로 "이미지의 사이즈는 파라미터 수랑 관계가 없다". 반대로 Linear는 Flatten한 길이(C×H×W)가 in이라서 feature map이 크면 weight가 커져요.</p>
+<table>
+  <tr><th>층</th><th>공식 → 대입</th><th>답</th></tr>
+  <tr><td>Conv2d(1, 4, 3)</td><td>4 × 1 × 3 × 3 + 4</td><td>40</td></tr>
+  <tr><td>Conv2d(4, 8, 3)</td><td>8 × 4 × 3 × 3 + 8</td><td>296</td></tr>
+  <tr><td>Conv2d(3, 4, 3)</td><td>4 × 3 × 3 × 3 + 4</td><td>112</td></tr>
+  <tr><td>Conv2d(3, 6, 5)</td><td>6 × 3 × 5 × 5 + 6</td><td>456</td></tr>
+  <tr><td>Conv2d(3, 64, 3)</td><td>64 × 3 × 3 × 3 + 64</td><td>1,792</td></tr>
+</table>
+<p>예를 들어 <code>Conv2d(3, 64, 3)</code>에 28×28을 넣으면 출력 (1, 64, 26, 26), 224×224를 넣으면 (1, 64, 222, 222)로 크기는 달라도 파라미터는 둘 다 1,792개예요(torch로 확인).</p>
+<p>12/7 수업 예시도 있어요. K=3, S=1, P=0인 Conv를 지나면 30×30은 28×28, 100×100은 98×98이 돼요. 출력 채널을 8개라고 하고 뒤에 Linear(→10)를 붙이면 in이 8×28×28 = 6,272 대 8×98×98 = 76,832라서 Linear 파라미터가 62,730 대 768,330으로 크게 달라져요(torch로 확인).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>도장은 종이가 A4든 전지든 같은 도장 하나예요(Conv). 하지만 찍은 결과를 한 줄로 늘어놓고 하나하나 점수를 매기는 채점표(Linear)는 종이가 클수록 길어져요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>K는 <b>제곱</b>(5면 25), bias는 <b>C_out개</b>. "입력 이미지가 커지면 Conv2d 파라미터 수도 늘어난다" → 틀림. "Flatten 뒤 Linear 파라미터는 늘어난다" → 맞음.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — nn.Conv2d(3, 16, 5)의 파라미터 수는?</summary>
+<p>16 × 3 × 5 × 5 + 16 = 1,200 + 16 = 1,216개예요.</p></details>
+
+<h3>Q8. 최신 SimpleCNN은 어떻게 생겼어요? 파라미터의 99%가 어디 있어요?</h3>
+<p><b>답.</b> Conv 두 개 뒤에 바로 Flatten → Linear를 붙인 모델이에요(ReLU·pool 없음). 총 54,426개 중 마지막 Linear가 54,090개로 약 99%예요.</p>
+<p>conv1은 Conv2d(1, 4, 3, padding=1)이라 크기가 28 그대로이고, conv2는 Conv2d(4, 8, 3, padding=0)이라 28 → 26으로 2 줄어요. 마지막 feature map이 (8, 26, 26)이라 Flatten하면 8 × 26 × 26 = 5,408칸이에요.</p>
+<div class="code">class SimpleCNN(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.conv1 = nn.Conv2d(1, 4, kernel_size=3, padding=1)
+        self.conv2 = nn.Conv2d(4, 8, kernel_size=3, padding=0)
+        self.flatten = nn.Flatten()
+        self.fc = nn.Linear(8 * 26 * 26, 10)
+
+    def forward(self, x):       # x: (B, 1, 28, 28)
+        x = self.conv1(x)       # (B, 4, 28, 28)
+        x = self.conv2(x)       # (B, 8, 26, 26)
+        x = self.flatten(x)     # (B, 5408)
+        x = self.fc(x)          # (B, 10)
+        return x</div>
+<table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>super().__init__()</code></td><td>부모(nn.Module)의 준비 작업을 먼저 해요. 빠지면 층 등록에서 에러</td></tr>
+  <tr><td><code>Conv2d(1, 4, kernel_size=3, padding=1)</code></td><td>흑백 1장 → 4장, 크기 유지(28)</td></tr>
+  <tr><td><code>Conv2d(4, 8, kernel_size=3, padding=0)</code></td><td>4장 → 8장, (28 − 3) + 1 = 26</td></tr>
+  <tr><td><code>nn.Linear(8 * 26 * 26, 10)</code></td><td>5,408칸을 10개 점수로</td></tr>
+  <tr><td><code>def forward(self, x):</code></td><td>데이터가 지나가는 순서. <code>model(x)</code>를 부르면 이게 실행돼요</td></tr>
+</table>
+<table>
+  <tr><th>층</th><th>weight shape</th><th>공식 → 대입</th><th>개수</th></tr>
+  <tr><td>conv1</td><td>(4, 1, 3, 3)</td><td>4·1·9 + 4</td><td>40</td></tr>
+  <tr><td>conv2</td><td>(8, 4, 3, 3)</td><td>8·4·9 + 8</td><td>296</td></tr>
+  <tr><td>fc</td><td>(10, 5408)</td><td>5,408 × 10 + 10</td><td>54,090</td></tr>
+  <tr><td><b>합계</b></td><td></td><td>40 + 296 + 54,090</td><td><b>54,426</b></td></tr>
+</table>
+<p>54,090 ÷ 54,426 ≈ 0.994라서 99%가 Linear 하나예요. Conv는 작은데 Flatten 길이가 커서 Linear가 거대해진 거예요. 그래서 다음 단계로 "H, W를 줄이는 pooling이 필요하다"가 나와요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>돋보기(Conv)는 싸게 샀는데, 돋보기가 찾은 결과 5,408칸을 하나하나 채점하는 채점표(Linear)가 너무 길어서 돈이 거기 다 들어간 셈이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>새 SimpleCNN = 40 + 296 + 54,090 = <b>54,426</b>, Linear 비중 99%. 옛 SimpleCNN(9,098)과 섞지 마세요. 5,408은 외우지 말고 공식으로 26을 구해 8 × 26 × 26으로 계산해요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 새 SimpleCNN에서 conv2 뒤의 shape(B=1)은?</summary>
+<p>(1, 8, 26, 26)이에요. padding 0이라 28 − 3 + 1 = 26.</p></details>
+
+<h3>Q9. batch를 1에서 16으로 바꾸면 뭐가 바뀌어요?</h3>
+<p><b>답.</b> 모든 shape의 <b>맨 앞 숫자만</b> 바뀌어요. 층(파라미터)은 그대로이고, 최종 logits는 (1, 10) → (16, 10), loss는 16개 평균을 낸 <b>숫자 하나</b>예요.</p>
+<p>층의 모양은 클래스의 <code>__init__</code>이 정해요. 몇 장을 넣든 같은 kernel, 같은 Linear를 써요. 그래서 같은 모델 객체에 1장도 16장도 넣을 수 있어요.</p>
+<p>정답도 16개라 샘플마다 loss가 16개 나와요. 그런데 backward를 하려면 숫자 하나여야 해서 CrossEntropyLoss가 기본으로 <b>평균</b>을 내요. 이미지 한 장을 넣을 때는 (1, 28, 28)에 <code>unsqueeze(0)</code>을 붙여 (1, 1, 28, 28)을 만들어요.</p>
+<table>
+  <tr><th>단계</th><th>B = 1</th><th>B = 16</th></tr>
+  <tr><td>입력</td><td>(1, 1, 28, 28)</td><td>(16, 1, 28, 28)</td></tr>
+  <tr><td>after conv1</td><td>(1, 4, 28, 28)</td><td>(16, 4, 28, 28)</td></tr>
+  <tr><td>after conv2</td><td>(1, 8, 26, 26)</td><td>(16, 8, 26, 26)</td></tr>
+  <tr><td>after flatten</td><td>(1, 5408)</td><td>(16, 5408)</td></tr>
+  <tr><td>logits</td><td>(1, 10)</td><td>(16, 10)</td></tr>
+  <tr><td>loss</td><td>숫자 1개</td><td>숫자 1개(16개 평균)</td></tr>
+</table>
+<p>표의 shape은 새 SimpleCNN에 B=1, 16을 넣어 torch로 확인했어요. loss의 shape은 <code>()</code>, 즉 0차원 숫자 하나였어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>제과기(층)는 그대로이고 한 번에 넣는 반죽 판 수(batch)만 1판에서 16판으로 늘린 거예요. 품평 점수는 16개의 평균 한 개로 보고해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"batch를 바꾸면 Conv weight shape도 바뀐다" → 틀림. "B=16이면 logits는 (16, 10), loss는 스칼라 하나" → 맞음.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — B=64로 새 SimpleCNN에 넣으면 flatten 뒤 shape은?</summary>
+<p>(64, 5408)이에요. 맨 앞만 64로 바뀌어요.</p></details>
+
+<h3>Q10. ReLU와 MaxPool2d는 뭘 해요? <span class="st">★★</span></h3>
+<p><b>답.</b> ReLU는 음수를 0으로 바꿔요(shape 그대로). MaxPool2d(2)는 2×2 칸마다 가장 큰 값 하나만 남겨서 가로세로를 <b>절반</b>으로 줄이고 채널 수는 그대로 둬요. 둘 다 파라미터가 0개예요.</p>
+<p>MaxPool2d(2)는 stride도 기본으로 2라서 창이 겹치지 않아요. 채널마다 따로 해서 채널 수는 안 바뀌어요. 교수님은 "채널 숫자가 주는 게 아닙니다"라고 강조했어요. 홀수면 내려요(7 → 3).</p>
+<p>쓰는 이유는 두 가지예요. ① feature map을 줄여 마지막 Linear를 작게 만들어요. ② 강한 반응만 남겨 노이즈를 덜어요.</p>
+<div class="code">입력 (4×4)          MaxPool2d(2)       출력 (2×2)
+1 3 | 2 0
+4 6 | 1 1           max(1,3,4,6) = 6    6 2
+----+----           max(2,0,1,1) = 2    2 8
+0 2 | 5 7           max(0,2,1,1) = 2
+1 1 | 8 2           max(5,7,8,2) = 8</div>
+<table>
+  <tr><th>층</th><th>하는 일</th><th>shape</th><th>파라미터</th></tr>
+  <tr><td>ReLU</td><td>음수 → 0</td><td>그대로</td><td>0</td></tr>
+  <tr><td>MaxPool2d(2)</td><td>2×2에서 최댓값</td><td>H, W 절반, 채널 그대로</td><td>0</td></tr>
+  <tr><td>Flatten</td><td>(B, C, H, W) → (B, C·H·W)</td><td>펴짐</td><td>0</td></tr>
+</table>
+<p>위 결과 <code>[[6, 2], [2, 8]]</code>와 (64, 8, 12, 12) → (64, 8, 6, 6)은 torch로 확인했어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>반 전체 시험지를 4명씩 모둠으로 묶어 모둠 최고점만 기록하는 거예요. 기록 칸은 1/4로 줄지만 잘한 점수는 남아요. 과목 수(채널)는 그대로예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>MaxPool2d(2) = "H, W 절반, C 그대로, 파라미터 0". 파라미터가 0이어도 Linear 입력을 줄여서 모델 전체 파라미터를 크게 줄여요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — (1, 4, 7, 7)에 MaxPool2d(2)를 쓰면?</summary>
+<p>(1, 4, 3, 3)이에요. 7 ÷ 2 = 3.5 → 내림 3, 채널 4는 그대로.</p></details>
+
+<h3>Q11. self.relu 하나를 여러 번 써도 돼요? Conv도 그렇게 써도 돼요?</h3>
+<p><b>답.</b> ReLU, MaxPool, Flatten처럼 파라미터가 없는 층은 한 번 등록하고 여러 번 써도 돼요. Conv와 Linear는 weight가 있어서 재사용하면 안 되고 층마다 따로 만들어요.</p>
+<p>ReLU는 "음수면 0"이라는 규칙일 뿐이라 몇 번을 써도 똑같이 동작해요. 반대로 conv1을 두 번 쓰면 두 자리가 같은 kernel을 공유해 버려요. 각 자리가 따로 배워야 할 숫자를 못 갖게 돼요(채널 수도 안 맞아 에러가 나기 쉬워요).</p>
+<p>그래서 <code>named_children()</code>(층 단위 목록)을 보면 relu, pool이 <b>한 번씩만</b> 나와요. 목록은 forward가 아니라 <code>__init__</code>에 등록한 이름을 기준으로 해요.</p>
+<div class="code">print([n for n, _ in SimpleCNN_pool().named_children()])</div>
+<div class="code">['conv1', 'conv2', 'relu', 'pool', 'flatten', 'fc']</div>
+<div class="box eg"><span class="t">비유</span>
+<p>가위(ReLU)는 한 개로 여러 번 자를 수 있어요. 하지만 각자 다른 그림을 그려야 하는 스케치북(Conv)은 한 권을 둘이 나눠 쓰면 그림이 섞여요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"파라미터가 없는 층은 재사용 가능, Conv·Linear는 재사용 불가". 교수님이 11/30과 12/7 두 번 말했어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — SimpleCNN_pool의 forward에서 self.pool은 몇 번 쓰이나요?</summary>
+<p>2번이에요. 등록은 한 번, 사용은 두 번.</p></details>
+
+<h3>Q12. SimpleCNN_pool은 shape이 어떻게 변하고 왜 3,226개예요? <span class="st">★★★</span></h3>
+<p><b>답.</b> 28 → 28 → 14 → 12 → 6 순서로 줄어서 마지막이 (8, 6, 6), Flatten 288칸이에요. 파라미터는 40 + 296 + 2,890 = 3,226개예요.</p>
+<p>Q8 모델에 (Conv → ReLU → MaxPool) 블록 모양을 입힌 거예요. conv 두 개의 파라미터(40, 296)는 Q8과 똑같아요. 바뀐 건 fc 하나예요. pool 두 번으로 면적이 1/16이 되면서 fc 입력이 5,408에서 288로 줄었어요. 차이 51,200개가 전부 여기서 나와요.</p>
+<p>조심할 점은 conv2가 padding 0이라 14 → <b>12</b>라는 거예요. 옛 모델처럼 "28 → 14 → 7"이 습관처럼 나오면 틀려요.</p>
+<div class="code">class SimpleCNN_pool(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.conv1 = nn.Conv2d(1, 4, kernel_size=3, padding=1)
+        self.conv2 = nn.Conv2d(4, 8, kernel_size=3, padding=0)
+        self.relu = nn.ReLU()
+        self.pool = nn.MaxPool2d(2)
+        self.flatten = nn.Flatten()
+        self.fc = nn.Linear(8 * 6 * 6, 10)
+
+    def forward(self, x):                      # (B, 1, 28, 28)
+        x = self.pool(self.relu(self.conv1(x)))  # (B, 4, 14, 14)
+        x = self.pool(self.relu(self.conv2(x)))  # (B, 8, 6, 6)
+        x = self.fc(self.flatten(x))             # (B, 288) → (B, 10)
+        return x</div>
+<table>
+  <tr><th>단계</th><th>계산</th><th>shape (B=64)</th></tr>
+  <tr><td>입력</td><td></td><td>(64, 1, 28, 28)</td></tr>
+  <tr><td>conv1 (P=1)</td><td>(28 + 2 − 3) + 1 = 28</td><td>(64, 4, 28, 28)</td></tr>
+  <tr><td>relu</td><td>모양 그대로</td><td>(64, 4, 28, 28)</td></tr>
+  <tr><td>pool</td><td>28 ÷ 2</td><td>(64, 4, 14, 14)</td></tr>
+  <tr><td>conv2 (P=0)</td><td>(14 − 3) + 1 = 12</td><td>(64, 8, 12, 12)</td></tr>
+  <tr><td>relu</td><td>모양 그대로</td><td>(64, 8, 12, 12)</td></tr>
+  <tr><td>pool</td><td>12 ÷ 2</td><td>(64, 8, 6, 6)</td></tr>
+  <tr><td>flatten</td><td>8 × 6 × 6</td><td>(64, 288)</td></tr>
+  <tr><td>fc</td><td></td><td>(64, 10)</td></tr>
+</table>
+<table>
+  <tr><th>층</th><th>공식 → 대입</th><th>개수</th></tr>
+  <tr><td>conv1</td><td>4·1·9 + 4</td><td>40</td></tr>
+  <tr><td>conv2</td><td>8·4·9 + 8</td><td>296</td></tr>
+  <tr><td>relu, pool, flatten</td><td>없음</td><td>0</td></tr>
+  <tr><td>fc</td><td>288 × 10 + 10</td><td>2,890</td></tr>
+  <tr><td><b>합계</b></td><td></td><td><b>3,226</b></td></tr>
+</table>
+<p><code>self.pool(self.relu(self.conv1(x)))</code>처럼 괄호가 겹치면 <b>안쪽부터</b> 실행돼요. conv1 → relu → pool 순서예요. 3,226개는 MLP(101,770)의 약 3%, Linear(7,850)보다도 적어요. 표의 shape과 개수는 torch로 확인했어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>사진을 두 번 반씩 줄여 썸네일로 만든 뒤 채점하니 채점표가 1/16로 짧아졌어요. 돋보기 값(conv)은 그대로예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"28 → 28 → 14 → 12 → 6, Flatten 288, 총 3,226". 54,426 → 3,226에서 줄어든 층은 fc 하나뿐이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — SimpleCNN_pool의 fc weight shape은?</summary>
+<p>(10, 288)이에요. Linear(288, 10)의 weight는 (out, in).</p></details>
+
+<h3>Q13. 12/7 수업에서 손으로 푼 shape 문제는 어떻게 풀어요? <span class="st">★★★</span></h3>
+<p><b>답.</b> (64, 3, 56, 56) → Conv2d(3, 6, 5, padding=2) → (64, 6, 56, 56) → Conv2d(6, 12, 3, stride=2, padding=1) → (64, 12, 28, 28) → Flatten (64, 9408) → Linear(9408, 10) → (64, 10)이에요.</p>
+<p>교수님이 5분 주고 풀게 한 문제예요. "코딩 문제가 아니라 그냥 shape에 대한 문제예요"라고 했어요. 시험 계산 문제와 똑같은 꼴이니 직접 다시 풀어 보세요.</p>
+<table>
+  <tr><th>단계</th><th>층</th><th>공식 → 대입</th><th>출력 shape</th></tr>
+  <tr><td>입력</td><td>컬러, batch 64</td><td></td><td>(64, 3, 56, 56)</td></tr>
+  <tr><td>conv1</td><td>Conv2d(3, 6, kernel_size=5, stride=1, padding=2)</td><td>(56 + 4 − 5) ÷ 1 + 1 = 56</td><td>(64, 6, 56, 56)</td></tr>
+  <tr><td>conv2</td><td>Conv2d(6, 12, kernel_size=3, stride=2, padding=1)</td><td>⌊(56 + 2 − 3) ÷ 2⌋ + 1 = ⌊27.5⌋ + 1 = 28</td><td>(64, 12, 28, 28)</td></tr>
+  <tr><td>flatten</td><td></td><td>12 × 28 × 28 = 9,408</td><td>(64, 9408)</td></tr>
+  <tr><td>fc</td><td>Linear(9408, 10)</td><td></td><td>(64, 10)</td></tr>
+</table>
+<table>
+  <tr><th>층</th><th>weight shape</th><th>공식 → 대입</th><th>개수</th></tr>
+  <tr><td>conv1</td><td>(6, 3, 5, 5)</td><td>6 × 3 × 5 × 5 + 6 = 450 + 6</td><td>456</td></tr>
+  <tr><td>conv2</td><td>(12, 6, 3, 3)</td><td>12 × 6 × 3 × 3 + 12 = 648 + 12</td><td>660</td></tr>
+  <tr><td>fc</td><td>(10, 9408)</td><td>9,408 × 10 + 10</td><td>94,090</td></tr>
+</table>
+<p>모든 shape과 개수는 torch로 돌려 확인했어요(합계 95,206개). 에러가 날지 볼 때는 첫 in(3)이 이미지 채널과 맞는지, conv1 out 6과 conv2 in 6이 맞는지 확인해요.</p>
+<p>교수님은 CNN의 흔한 모양도 말했어요. 앞층은 채널이 적고 가로세로가 넓고, 뒤로 갈수록 <b>채널은 깊어지고 가로세로는 줄어요</b>. 앞층은 선 같은 세부 모양을, 뒤층은 "비행기다" 같은 큰 개념을 잡아요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>지도를 볼 때 처음엔 골목 하나하나(넓고 얕음)를 보다가, 점점 "이 동네는 주택가" 같은 요약 정보(좁고 깊음)로 바꿔 가는 것과 같아요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>shape 문제는 표를 그려 한 줄씩 채우세요. 채널은 out_channels를 그대로 쓰고, 크기는 공식으로, batch는 끝까지 64 그대로. stride 2면 꼭 내림을 확인해요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — conv2의 kernel 하나에는 숫자가 몇 개 들어 있나요?</summary>
+<p>6 × 3 × 3 = 54개예요. 앞 feature map 6장 깊이짜리 3×3 kernel이에요.</p></details>
+
+<h3>Q14. 실습3(SimpleCNN_pool로 best 모델 고르기) 결과는요?</h3>
+<p><b>답.</b> best 15 epoch, val 80.30%, test 79.68%예요. 6주차 실습1 풀이 노트북을 복사해 모델만 바꾼 거예요.</p>
+<p>바꾼 곳은 모델 클래스(forward 안의 print는 지우기), epochs = 20, 저장·복원 파일 이름(<code>best_cnn_pool.pt</code>)이에요. 학습 함수와 best 저장 규칙, test 한 번 원칙은 13장 그대로예요. 교수님 말로 "모델이 바뀐다고 바뀌는 게 아니라 큰 틀"은 같아요.</p>
+<p>"← best 저장"은 1, 2, 3, 6, 7, 8, 9, 15 epoch에 붙었어요. 16 epoch에서 val이 55.30%로 크게 떨어졌고, 마지막 20 epoch은 66.10%였어요. 마지막 epoch을 그냥 썼다면 66.10%짜리 모델이 남았을 거예요. best 저장 규칙이 여기서 특히 쓸모 있어요.</p>
+<table>
+  <tr><th>모델</th><th>파라미터</th><th>best epoch</th><th>best val</th><th>test</th></tr>
+  <tr><td>MLP (20 epoch)</td><td>101,770</td><td>15</td><td>82.80%</td><td>80.58%</td></tr>
+  <tr><td>Linear (30 epoch)</td><td>7,850</td><td>24</td><td>83.60%</td><td>82.11%</td></tr>
+  <tr><td>SimpleCNN_pool (20 epoch)</td><td>3,226</td><td>15</td><td>80.30%</td><td>79.68%</td></tr>
+</table>
+<p>이 설정에서는 CNN이 Linear보다 낫지 않았어요. 숫자를 있는 그대로 외우면 돼요. 어느 모델을 고를지는 test가 아니라 val로 판단해요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>요리 대회 연습 방식(틀)은 그대로 두고 조리 도구(모델)만 바꿔 본 거예요. 결과가 늘 좋아지는 건 아니에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>실습3 = "15 · 80.30 · 79.68, 파라미터 3,226". 복원할 때도 같은 클래스(SimpleCNN_pool) 껍데기부터 만들어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 실습3에서 best_cnn_pool.pt에 남은 가중치는 몇 epoch 것인가요?</summary>
+<p>15 epoch이에요. 15 이후 val 80.30%를 넘은 epoch이 없어요.</p></details>
+
+<div class="box tip"><span class="t">이 장 3줄 요약</span><ul>
+<li>출력 크기 ⌊(H + 2P − K) ÷ S⌋ + 1, 크기 유지는 K3→P1, K5→P2. weight (C_out, C_in, K, K), 파라미터 C_out·C_in·K·K + C_out(이미지 크기와 무관, Flatten 뒤 Linear는 관계있음).</li>
+<li>MaxPool2d(2)는 H, W 절반·채널 그대로·파라미터 0. 파라미터 없는 층은 재사용 가능, Conv·Linear는 따로. batch를 바꾸면 맨 앞 숫자만 바뀌고 loss는 평균 하나.</li>
+<li>최신 모델: SimpleCNN 54,426(Linear 99%), SimpleCNN_pool 28→28→14→12→6, fc 288, 3,226. 12/7 실습 (64,12,28,28)·9,408·456/660/94,090. 실습3 15 · 80.30 · 79.68.</li>
+</ul></div>

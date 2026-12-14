@@ -1,0 +1,355 @@
+<!-- 16장: Week08_1 성능 올리기. 두 표기법과 이름, 학습 곡선 진단, augmentation·Normalize·momentum·StepLR의 자리, 결과와 confusion matrix를 문답으로 설명해요 -->
+<h2>Week08 ① 성능 올리기 — 곡선 진단·augmentation·Normalize·momentum·StepLR·오류 분석</h2>
+<p class="lead">과제2 모델을 그대로 두고 "어떻게 하면 더 잘 배우게 할까"를 다루는 장이에요. 같은 모델을 두 가지로 쓰는 법과 이름 차이, 학습 곡선으로 문제를 진단하는 법, 그리고 augmentation·Normalize·momentum·StepLR을 <b>코드의 어디에</b> 넣는지를 배워요. 마지막으로 결과를 confusion matrix로 읽어요. 교수님이 "엉뚱한 데 찾으면 안 된다"며 여러 번 강조한 장이에요.</p>
+
+<div class="box eg"><span class="t">이 장의 지도</span>
+<p>노트북 <code>Week08_1_CNN_Generalization_ErrorAnalysis</code> 전체와 12/14 수업이 근거예요. 앞 장(과제2)의 뼈대 — 데이터 load → 모델 → 학습·best 저장 → test — 는 그대로 두고, 여기에 기술을 하나씩 붙여요. 교수님 말로 "과제 뼈대를 머릿속에 넣어 두고, 오늘은 이 뼈대에 과적합을 줄이는 기술을 붙이는 것"이에요.</p>
+</div>
+
+<h3>Q1. 같은 모델을 두 가지 방식으로 쓸 수 있다는 게 무슨 말이에요?</h3>
+<p><b>답.</b> 과제2 모델을 ① 층을 하나씩 변수로 만드는 방식과 ② <code>nn.Sequential</code>로 <b>features(특징 뽑기)·classifier(분류)</b> 두 덩어리로 묶는 방식으로 쓸 수 있어요. 층과 파라미터 수(19,466)는 똑같아요.</p>
+<p><code>nn.Sequential(...)</code>은 괄호 안 층들을 적힌 순서대로 차례차례 통과시키는 묶음이에요. 그래서 forward에 층마다 한 줄씩 쓰지 않고 덩어리 두 개만 부르면 돼요.</p>
+<div class="code">class SimpleCNN_proj2_seq(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.features = nn.Sequential(             # 특징 추출
+            nn.Conv2d(3, 8, 3, padding=1),   nn.BatchNorm2d(8),  nn.ReLU(), nn.MaxPool2d(2),
+            nn.Conv2d(8, 16, 3, padding=1),  nn.BatchNorm2d(16), nn.ReLU(), nn.MaxPool2d(2),
+            nn.Conv2d(16, 32, 5, padding=2), nn.BatchNorm2d(32), nn.ReLU(), nn.MaxPool2d(2),
+        )                                          # (B, 32, 4, 4)
+        self.classifier = nn.Sequential(           # 분류
+            nn.Flatten(), nn.Dropout(0.3), nn.Linear(32 * 4 * 4, 10),
+        )                                          # (B, 10)
+
+    def forward(self, x):
+        x = self.features(x)
+        x = self.classifier(x)
+        return x</div>
+<table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>self.features = nn.Sequential(...)</code></td><td>Conv 블록 3개(층 12개)를 한 덩어리로 묶어요. 나오는 shape은 (B, 32, 4, 4)</td></tr>
+  <tr><td><code>self.classifier = nn.Sequential(...)</code></td><td>Flatten → Dropout(0.3) → Linear(512, 10)을 한 덩어리로 묶어요</td></tr>
+  <tr><td><code>x = self.features(x)</code></td><td>사진을 특징 덩어리에 통과시켜요</td></tr>
+  <tr><td><code>x = self.classifier(x)</code></td><td>특징을 분류 덩어리에 통과시켜 점수 10개를 얻어요</td></tr>
+</table>
+<table>
+  <tr><th>① 층을 하나씩</th><th>② 두 덩어리(Sequential)</th></tr>
+  <tr><td>중간에 print를 넣어 shape 확인이 쉬워요</td><td>forward가 짧고 구조가 한눈에 보여요</td></tr>
+  <tr><td>층 이름이 그대로 보여요(conv1, fc)</td><td>전이학습 때 classifier만 바꾸기 쉬워요</td></tr>
+  <tr><td>ReLU·Pool을 한 번 만들어 재사용</td><td>ReLU·Pool을 매번 새로 넣어요</td></tr>
+</table>
+<div class="box eg"><span class="t">비유</span>
+<p>같은 레시피를 "1. 밀가루 2. 물 3. 반죽 …" 열두 줄로 쓰느냐, "반죽 만들기 / 굽기" 두 단계로 묶어 쓰느냐의 차이예요. 만들어지는 빵은 같아요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"두 표기법은 파라미터 수가 같다(19,466)." 달라지는 건 <b>파라미터 이름</b>뿐이에요. Sequential은 순서대로만 흐르므로 ResNet처럼 건너뛰는 구조는 그대로 못 써요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — ② 모델의 forward는 몇 줄(return 빼고)인가요?</summary>
+<p>2줄이에요. features 한 번, classifier 한 번이에요.</p></details>
+
+<h3>Q2. 두 방식에서 파라미터 이름은 어떻게 달라져요?</h3>
+<p><b>답.</b> ①은 변수 이름을 써서 <code>conv1.weight</code>, ②는 덩어리 이름과 순서 번호를 써서 <code>features.0.weight</code>가 돼요.</p>
+<p>Sequential 안의 층은 0번부터 번호를 받아요. ReLU와 MaxPool도 번호를 차지하니까 두 번째 Conv는 4번, 세 번째 Conv는 8번이에요. BN은 1·5·9번, classifier의 Linear는 Flatten(0), Dropout(1) 다음이라 2번이에요.</p>
+<table>
+  <tr><th>① 이름</th><th>② 이름</th><th>shape</th></tr>
+  <tr><td><code>conv1.weight</code></td><td><code>features.0.weight</code></td><td>(8, 3, 3, 3)</td></tr>
+  <tr><td><code>bn1.weight</code></td><td><code>features.1.weight</code></td><td>(8,)</td></tr>
+  <tr><td><code>conv2.weight</code></td><td><code>features.4.weight</code></td><td>(16, 8, 3, 3)</td></tr>
+  <tr><td><code>conv3.weight</code></td><td><code>features.8.weight</code></td><td>(32, 16, 5, 5)</td></tr>
+  <tr><td><code>fc.weight</code></td><td><code>classifier.2.weight</code></td><td>(10, 512)</td></tr>
+</table>
+<p>torch로 ② 이름 목록을 뽑으면 features.0, 1, 4, 5, 8, 9와 classifier.2만 나와요. 2, 3, 6, 7, 10, 11번(ReLU·MaxPool)과 classifier.0, 1번(Flatten·Dropout)은 파라미터가 없어서 건너뛰어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>①은 학생을 이름으로 부르고(철수, 영희), ②는 출석번호로 불러요(1반 4번). 결석생(파라미터 없는 층)도 번호는 차지하니 번호가 띄엄띄엄이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>번호를 셀 때는 Conv·BN·ReLU·MaxPool 네 개가 한 블록이라 블록마다 +4예요. 첫 Conv 0, 둘째 Conv 4, 셋째 Conv 8. BN은 Conv 번호 + 1이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — ② 모델에서 세 번째 BatchNorm의 γ 이름은?</summary>
+<p><code>features.9.weight</code>예요. 세 번째 Conv가 8번이고 그 바로 뒤가 9번이에요.</p></details>
+
+<h3>Q3. named_parameters()와 named_children()은 뭐가 달라요?</h3>
+<p><b>답.</b> named_parameters()는 <b>weight·bias 텐서</b>를 안쪽 끝까지 다 보여 주고, named_children()은 <b>바로 아래 층(모듈)</b>만 한 단계 보여 줘요.</p>
+<table>
+  <tr><th></th><th>named_parameters()</th><th>named_children()</th></tr>
+  <tr><td>단위</td><td>텐서(weight, bias)</td><td>층(모듈)</td></tr>
+  <tr><td>깊이</td><td>끝까지 내려가요</td><td>한 단계만</td></tr>
+  <tr><td>파라미터 없는 층</td><td>안 나와요</td><td>나와요(ReLU 등)</td></tr>
+  <tr><td>① 모델</td><td>14개</td><td>11개(conv1 … fc)</td></tr>
+  <tr><td>② 모델</td><td>14개</td><td><b>2개</b>(features, classifier)</td></tr>
+</table>
+<p>② 모델의 children을 세면 features 14,336개, classifier 5,130개예요. 14,336 + 5,130 = 19,466으로 맞아요(torch로 확인). features 안을 보려면 <code>model.features.named_children()</code>처럼 한 단계 더 들어가요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>named_children은 회사 조직도에서 "바로 아래 부서"만 보는 것, named_parameters는 모든 부서의 직원 명단을 끝까지 펼쳐 보는 거예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"Sequential 두 덩어리 모델의 named_children() 개수" → 2. "ReLU가 나오는 쪽" → named_children(). 파라미터 수는 입력을 넣지 않아도 구조만으로 셀 수 있어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — ① 모델의 named_children()에 dropout이 나오나요?</summary>
+<p>나와요. 파라미터는 0개지만 __init__에 등록한 층이라 자식으로 보여요.</p></details>
+
+<h3>Q4. 구조가 같으면 저장한 .pt 파일을 서로 불러올 수 있어요?</h3>
+<p><b>답.</b> 없어요. state_dict는 <b>이름 → 값</b> 사전이라, 이름(key)이 다르면 구조와 개수가 같아도 load_state_dict에서 에러가 나요.</p>
+<p>파이썬의 <b>사전(dict)</b>은 "이름표 → 내용물" 짝을 모아 둔 거예요. <code>load_state_dict</code>는 받는 모델에서 같은 이름표를 찾아 값을 옮겨 담아요. ① 사전에는 <code>conv1.weight</code>가 있는데 ② 모델은 <code>features.0.weight</code>를 찾으니 짝이 안 맞아요.</p>
+<div class="code">try:
+    model_b.load_state_dict(model_a.state_dict())
+except RuntimeError as e:
+    print("에러 발생!")</div>
+<div class="code">에러 발생!</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>try:</code></td><td>"일단 해 봐"라는 구간이에요</td></tr>
+  <tr><td><code>model_b.load_state_dict(model_a.state_dict())</code></td><td>① 모델의 값 사전을 ② 모델에 넣어 봐요</td></tr>
+  <tr><td><code>except RuntimeError as e:</code></td><td>에러가 나면 멈추지 말고 아래 줄을 실행해요</td></tr>
+</table>
+<p>실제 에러 내용은 "Missing key(s) … features.0.weight …", "Unexpected key(s) … conv1.weight …"예요(torch로 확인). 같은 클래스끼리는 <code>&lt;All keys matched successfully&gt;</code>가 나와요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>사물함 이름표가 "철수"로 붙은 짐을 "1반 4번" 사물함들에 넣으려 하면 어디에 넣을지 몰라요. 사물함 크기가 똑같아도요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"파라미터 수가 같으면 다른 클래스의 .pt도 불러올 수 있다"는 X예요. 복원할 때는 <b>같은 클래스로 모델(껍데기)을 먼저 만들고</b> state_dict를 넣어요. 그래서 Week08_1은 test 때 ② 클래스로 모델을 만들었어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — load가 실패하는 진짜 이유는 shape 차이인가요, 이름 차이인가요?</summary>
+<p>이름(key) 차이예요. shape은 모두 같아요.</p></details>
+
+<h3>Q5. 학습 곡선만 보고 무엇이 문제인지 어떻게 알아요?</h3>
+<p><b>답.</b> train 곡선과 val 곡선을 같이 봐요. 둘의 간격(gap)이 크면 과적합, 둘 다 낮으면 과소적합, val이 크게 출렁이면 학습이 불안정한 거예요. 처방이 서로 달라요.</p>
+<table>
+  <tr><th>곡선 모양</th><th>진단</th><th>처방</th></tr>
+  <tr><td>train은 오르는데 val은 제자리·하락, gap이 큼</td><td><b>과적합(overfitting)</b></td><td>Dropout, augmentation, 모델 줄이기</td></tr>
+  <tr><td>gap은 작은데 <b>둘 다 낮음</b>, loss가 높은 채 멈춤</td><td><b>과소적합(underfitting)</b></td><td>모델 키우기, lr 올리기(epoch 늘리기)</td></tr>
+  <tr><td>val이 크게 오르락내리락</td><td>불안정</td><td>lr 낮추기, momentum, StepLR</td></tr>
+</table>
+<p>슬라이드 예시로는 train 95% / val 55%면 과적합, train 56% / val 55%면 과소적합이에요. val이 똑같이 55%여도 처방은 반대예요. 과소적합 모델에 Dropout을 더 넣으면 오히려 나빠질 수 있어요.</p>
+<p>그리고 진짜 원인을 알려면 <b>나머지는 다 같게 두고 하나만 바꿔 봐요.</b> 이걸 <b>ablation(어블레이션)</b>이라고 해요. 한꺼번에 여러 개를 바꾸면 무엇 덕분에 좋아졌는지 알 수 없어요.</p>
+<div class="box eg"><span class="t">비유 — 식품 실험의 대조군</span>
+<p>빵 맛이 좋아졌을 때 설탕·온도·시간을 한꺼번에 바꿨다면 무엇 덕분인지 몰라요. 한 번에 한 조건만 바꾸는 대조 실험이 ablation이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"train acc는 계속 오르는데 val acc는 떨어진다" → 과적합 → Dropout·augmentation. "둘 다 낮고 차이가 작다" → 과소적합 → 모델 키우기. "val이 출렁인다" → lr 낮추기·momentum·StepLR. gap에 절대 기준은 없어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — train 60%, val 58%이고 둘 다 더 오르지 않아요. Dropout을 늘리면 좋아질까요?</summary>
+<p>아마 아니에요. gap이 작고 둘 다 낮으니 과소적합이에요. 모델을 키우거나 lr을 올리는 쪽이 맞아요.</p></details>
+
+<h3>Q6. 각 기술은 코드의 "어디에" 넣어요?</h3>
+<p><b>답.</b> augmentation과 Normalize는 <b>데이터를 불러올 때 transform</b>에, momentum은 <b>optimizer를 만들 때</b>, StepLR은 scheduler를 만들고 <b>epoch 끝에</b> <code>scheduler.step()</code>, Dropout·BatchNorm은 <b>모델 클래스 안</b>에 넣어요.</p>
+<p>교수님이 가장 많이 강조한 부분이에요. 시험 빈칸 자리로 나오기 좋아요. 과제2 뼈대 네 덩어리에 각각 어디가 바뀌는지 보면 쉬워요.</p>
+<table>
+  <tr><th>뼈대</th><th>넣는 기술</th><th>코드</th></tr>
+  <tr><td>① 데이터 load</td><td>augmentation, Normalize</td><td><code>transforms.Compose([...])</code></td></tr>
+  <tr><td>② 모델 정의</td><td>BatchNorm, Dropout</td><td><code>nn.BatchNorm2d</code>, <code>nn.Dropout</code></td></tr>
+  <tr><td>③ 학습 준비</td><td>momentum</td><td><code>SGD(..., momentum=0.9)</code></td></tr>
+  <tr><td>③ 학습 준비 + epoch 반복</td><td>StepLR</td><td><code>StepLR(opt, ...)</code> 만들고 epoch 끝 <code>scheduler.step()</code></td></tr>
+  <tr><td>④ test 뒤</td><td>오류 분석</td><td>confusion matrix</td></tr>
+</table>
+<div class="box eg"><span class="t">비유 — 주방</span>
+<p>재료 손질(transform)은 장 볼 때, 불 세기 습관(momentum)은 가스레인지 설정할 때, 타이머로 불 줄이기(StepLR)는 요리 한 판이 끝날 때마다 해요. 엉뚱한 칸에 넣으면 아무 소용이 없어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"augmentation은 어디에?" → transform(데이터 load). "momentum은?" → optimizer 생성자. "scheduler.step()은?" → epoch 반복의 끝. "Dropout은?" → 모델 클래스.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — Normalize를 모델 클래스 안에 넣나요?</summary>
+<p>아니에요. 데이터를 불러올 때 쓰는 transform에 넣어요.</p></details>
+
+<h3>Q7. Normalize는 뭐고, BatchNorm과는 뭐가 달라요?</h3>
+<p><b>답.</b> Normalize는 <b>입력 사진에 한 번</b>, 채널마다 (값 − 평균) ÷ 표준편차를 하는 변환이에요. 평균·표준편차는 <b>데이터셋 전체에서 미리 구해 둔 고정값</b>이에요. BatchNorm은 모델 안 <b>층마다</b>, batch가 들어올 때마다 계산해요.</p>
+<div class="code">mean = (0.4914, 0.4822, 0.4465)   # R, G, B — CIFAR-10 train set에서 미리 구한 값
+std  = (0.2470, 0.2435, 0.2616)
+transforms.Normalize(mean, std)</div>
+<p>ToTensor()로 0~1이 된 값이 Normalize를 지나면 대략 −2~+2가 되고 음수도 생겨요. 0 근처로 고르게 퍼지니 학습이 안정적이에요.</p>
+<div class="box eg"><span class="t">계산 세 줄 — R 채널</span>
+<p>공식 — (x − mean) ÷ std<br>
+대입 — 0이면 (0 − 0.4914) ÷ 0.2470, 1이면 (1 − 0.4914) ÷ 0.2470<br>
+답 — <b>약 −1.989, 약 2.059</b> (torch로 확인)</p>
+</div>
+<table>
+  <tr><th></th><th>Normalize</th><th>BatchNorm2d</th></tr>
+  <tr><td>어디에</td><td>입력 사진, transform에 한 번</td><td>모델 안, Conv 뒤마다</td></tr>
+  <tr><td>평균·표준편차</td><td>데이터셋 전체로 미리 계산, 고정</td><td>batch마다 계산(eval은 running 값)</td></tr>
+  <tr><td>학습 파라미터</td><td>없음</td><td>γ, β (2C개)</td></tr>
+  <tr><td>train과 eval</td><td>똑같이 적용</td><td>다르게 동작</td></tr>
+  <tr><td>쓰는 곳</td><td>train·val·test 모두</td><td>모델이 늘</td></tr>
+</table>
+<div class="box eg"><span class="t">비유</span>
+<p>Normalize는 공장 입구에서 원료를 표준 규격으로 한 번 맞추는 것, BatchNorm은 공정 단계마다 중간 제품을 그때그때 맞추는 품질 관리예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"Normalize의 mean·std는 학습된다"는 X예요. 미리 구한 고정값이에요. Normalize는 train·val·test에 <b>모두 같은 값</b>으로 넣어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — Normalize와 BatchNorm 중 학습 파라미터가 있는 것은?</summary>
+<p>BatchNorm이에요(γ, β). Normalize는 파라미터가 0개예요.</p></details>
+
+<h3>Q8. augmentation(데이터 증강)은 뭐예요?</h3>
+<p><b>답.</b> 학습 사진을 꺼낼 때마다 <b>무작위로 조금씩 바꿔서</b> 넣는 거예요. 같은 사진이 epoch마다 다르게 들어가니 데이터가 늘어난 효과가 나서 과적합이 줄어요.</p>
+<div class="code">train_tf = transforms.Compose([
+    transforms.RandomCrop(32, padding=4),
+    transforms.RandomHorizontalFlip(),
+    transforms.ToTensor(),
+    transforms.Normalize(mean, std),
+])
+eval_tf = transforms.Compose([
+    transforms.ToTensor(),
+    transforms.Normalize(mean, std),
+])</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>RandomCrop(32, padding=4)</code></td><td>사방에 0을 4칸 둘러 40×40을 만든 뒤 무작위 위치에서 32×32를 잘라요. 물체가 조금 옮겨진 것처럼 돼요. 크기는 그대로 32</td></tr>
+  <tr><td><code>RandomHorizontalFlip()</code></td><td>50% 확률로 좌우를 뒤집어요</td></tr>
+  <tr><td><code>ToTensor()</code>, <code>Normalize(...)</code></td><td>텐서로 바꾸고 채널별 정규화</td></tr>
+  <tr><td><code>eval_tf</code></td><td>val·test용. 무작위 변형 없이 ToTensor + Normalize만</td></tr>
+</table>
+<p><b>train에만</b> 써요. val·test는 매번 똑같은 입력이 들어가야 epoch끼리 점수를 비교할 수 있거든요. 그래서 transform을 두 개 만들어요. Normalize는 두 곳 모두에 들어가요.</p>
+<p>가장 헷갈리는 점이에요. transform은 바뀐 사진을 <b>메모리에 저장해 두는 게 아니라</b> "꺼낼 때 이렇게 바꿔라"라는 <b>규칙</b>이에요. loader가 꺼낼 때마다 새로 적용돼요. torch로 같은 사진을 train_tf로 두 번 꺼내 보니 결과가 서로 달랐고(shape은 둘 다 (3, 32, 32)), eval_tf로 두 번 꺼내면 똑같았어요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>단어 카드 연습 때 카드를 매번 조금씩 돌리거나 뒤집어 보여 주면 "카드 모서리 얼룩"이 아니라 단어 자체를 외우게 돼요. 시험(val·test) 때는 카드를 반듯하게 보여 줘요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>① augmentation은 train만, Normalize는 셋 다 ② 파라미터 0개, 모델은 그대로 ③ RandomCrop(32, padding=4) 뒤에도 크기 32×32 ④ "transform은 변형된 이미지를 저장해 두고 매 epoch 같은 걸 쓴다"는 X. 정답(label)이 안 바뀌는 변형만 써요(숫자 6을 위아래로 뒤집으면 9가 돼요).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — val_loader의 사진에 RandomHorizontalFlip을 쓰면 무엇이 문제인가요?</summary>
+<p>epoch마다 val 입력이 달라져서 점수 변화가 모델 때문인지 무작위 변형 때문인지 비교할 수 없어요.</p></details>
+
+<h3>Q9. 왜 같은 50,000장을 두 번 불러오고, 어떻게 나눠요?</h3>
+<p><b>답.</b> train에는 augmentation transform을, val·test에는 고정 transform을 걸어야 해서 <b>transform만 다른 Dataset 두 개</b>를 만들어요. 그다음 섞은 번호(index) 목록 하나를 겹치지 않게 잘라 <b>5,000 / 2,000 / 2,000</b>으로 나눠요.</p>
+<div class="code">train_full = datasets.CIFAR10('./CIFAR10', train=True, download=True, transform=train_tf)
+eval_full  = datasets.CIFAR10('./CIFAR10', train=True, download=True, transform=eval_tf)
+
+g = torch.Generator().manual_seed(42)
+perm = torch.randperm(len(train_full), generator=g).tolist()
+
+train_dataset = Subset(train_full, perm[:5000])
+val_dataset   = Subset(eval_full,  perm[5000:7000])
+test_dataset  = Subset(eval_full,  perm[7000:9000])</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>train_full</code>, <code>eval_full</code></td><td>같은 50,000장. 하나는 augmentation 규칙, 하나는 고정 규칙</td></tr>
+  <tr><td><code>torch.randperm(50000, ...)</code></td><td>0~49,999 번호를 한 번 무작위로 섞어요</td></tr>
+  <tr><td><code>.tolist()</code></td><td>텐서를 파이썬 리스트로 바꿔요</td></tr>
+  <tr><td><code>perm[:5000]</code></td><td>섞인 번호의 앞 5,000개(0~4,999번째)</td></tr>
+  <tr><td><code>perm[5000:7000]</code></td><td>그다음 2,000개. 겹치지 않아요</td></tr>
+  <tr><td><code>Subset(데이터, 번호들)</code></td><td>그 번호의 사진만 골라 쓰는 부분 데이터셋</td></tr>
+</table>
+<p>같은 perm을 겹치지 않게 자르니 train·val·test에 같은 사진이 들어가지 않아요. 9,000장만 쓰고 41,000장은 안 써요. 과제2(6,000/2,000/2,000)와 train 크기가 달라요.</p>
+<div class="box eg"><span class="t">계산 세 줄 — batch 수 (batch 64, drop_last=False)</span>
+<p>공식 — ⌈데이터 수 ÷ 64⌉<br>
+대입 — 5,000 ÷ 64 = 78.125 → 79, 2,000 ÷ 64 = 31.25 → 32<br>
+답 — <b>79 / 32 / 32</b> (노트북 출력과 같아요). 마지막 train batch는 5,000 − 78 × 64 = 8장</p>
+</div>
+<div class="box eg"><span class="t">비유</span>
+<p>같은 사진첩을 두 권 복사해서, 한 권은 연습용 필터(변형)를 끼우고 다른 한 권은 원본 그대로 둬요. 번호표 한 장으로 "1~5,000번은 연습용 책에서, 나머지는 원본 책에서" 꺼내 쓰는 거예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"train_dataset은 어느 Dataset에서 자르나?" → train_full(augmentation). "val·test는?" → eval_full. 슬라이싱 <code>[a:b]</code>는 a번째부터 b−1번째까지라 개수가 b − a예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — perm[7000:9000]은 몇 개인가요?</summary>
+<p>9,000 − 7,000 = 2,000개예요. test_dataset이에요.</p></details>
+
+<h3>Q10. momentum(모멘텀)은 뭐예요?</h3>
+<p><b>답.</b> 지금 gradient만 보고 움직이지 않고, <b>이전에 움직이던 값에 0.9를 곱해 지금 gradient와 더한 방향</b>으로 움직이는 방법이에요. optimizer를 만들 때 <code>momentum=0.9</code>로 넣어요.</p>
+<div class="code">opt = torch.optim.SGD(model.parameters(), lr=0.01, momentum=0.9)</div>
+<p>공식은 v = μ × 이전 v + 지금 gradient이고, weight는 w − lr × v로 바뀌어요. μ(뮤)가 0이면 원래 SGD와 같아요.</p>
+<div class="box eg"><span class="t">계산 세 줄 — 교수님 예시</span>
+<p>공식 — 새 값 = 0.9 × 이전 값 + 지금 gradient<br>
+대입 — 이전 3, 지금 1 → 0.9 × 3 + 1 = 2.7 + 1<br>
+답 — <b>3.7</b> (torch의 SGD momentum_buffer로 확인)</p>
+</div>
+<p>효과는 덜 출렁이는 거예요. 같은 방향으로 계속 가면 점점 빨라지고, 왔다 갔다 하는 성분은 서로 지워져요. 대신 실제 이동 크기가 커지니 노트북은 lr을 0.05에서 <b>0.01</b>로 낮췄어요.</p>
+<div class="box eg"><span class="t">비유 — 언덕을 구르는 공</span>
+<p>공은 지금 경사만 보고 멈칫거리지 않고, 굴러오던 기세를 이어 가요. 작은 울퉁불퉁함에는 덜 흔들리고 큰 내리막에서는 점점 빨라져요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>빈칸 <code>torch.optim.SGD(model.parameters(), lr=0.01, ________=0.9)</code> → momentum. 계산은 "0.9 × 이전 + 지금". 넣는 곳은 optimizer 생성 줄이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 이전 값 2, 지금 gradient 1, momentum 0.9이면 새 값은?</summary>
+<p>0.9 × 2 + 1 = 2.8이에요(torch로 확인).</p></details>
+
+<h3>Q11. StepLR은 뭐고, scheduler.step()은 optimizer.step()과 어떻게 달라요?</h3>
+<p><b>답.</b> StepLR은 학습 중에 lr을 정해진 간격마다 줄이는 도구예요. <code>StepLR(opt, step_size=10, gamma=0.1)</code>이면 <code>scheduler.step()</code>이 10번 불릴 때마다 lr × 0.1이에요. <b>optimizer.step()은 batch마다 weight를</b>, <b>scheduler.step()은 epoch마다 lr을</b> 바꿔요.</p>
+<div class="code">opt = torch.optim.SGD(model.parameters(), lr=0.01, momentum=0.9)
+scheduler = StepLR(opt, step_size=10, gamma=0.1)
+
+for epoch in range(1, epochs + 1):
+    current_lr = opt.param_groups[0]["lr"]
+    train_loss, train_accuracy = train_one_epoch(model, train_loader, criterion, opt, device)
+    val_loss, val_accuracy = evaluate(model, val_loader, criterion, device)
+    scheduler.step()                         # epoch 끝에 1번</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>StepLR(opt, step_size=10, gamma=0.1)</code></td><td>optimizer를 넣어 만들어요. 10번마다 lr × 0.1</td></tr>
+  <tr><td><code>for epoch in range(1, epochs + 1):</code></td><td>epoch을 1부터 20까지 하나씩 반복해요(range는 끝 숫자 바로 앞까지)</td></tr>
+  <tr><td><code>opt.param_groups[0]["lr"]</code></td><td>지금 lr 값을 읽어요</td></tr>
+  <tr><td><code>train_one_epoch(...)</code></td><td>이 안에서 batch마다 <code>opt.step()</code>(1 epoch에 79번)</td></tr>
+  <tr><td><code>scheduler.step()</code></td><td>epoch 끝에 1번. 10번 쌓이면 lr이 줄어요</td></tr>
+</table>
+<div class="box eg"><span class="t">계산 세 줄 — epoch별 lr</span>
+<p>공식 — epoch n의 lr = 처음 lr × gamma^⌊(n − 1) ÷ step_size⌋<br>
+대입 — 처음 0.01, step_size 10, gamma 0.1 → 1~10 epoch 0.01 × 0.1⁰, 11~20 epoch 0.01 × 0.1¹<br>
+답 — <b>1~10 epoch 0.01, 11~20 epoch 0.001</b> (torch로 확인)</p>
+</div>
+<div class="box eg"><span class="t">비유</span>
+<p>주차장에 들어갈 때 처음엔 빠르게 달리다가 가까워지면 속도를 줄여 정확히 세우는 것과 같아요. 처음엔 크게 움직이고, 나중엔 작게 움직여 흔들림을 줄여요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"scheduler.step()과 optimizer.step()은 같은 것이다"는 X예요. optimizer.step()은 weight, batch마다. scheduler.step()은 lr, epoch마다. momentum은 방향을 누적하는 optimizer 옵션이고 StepLR은 시간에 따라 lr을 줄이는 별도 도구라 둘을 함께 써요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — StepLR(step_size=5, gamma=0.5), 처음 lr 0.1이면 12 epoch의 lr은?</summary>
+<p>1~5 epoch 0.1, 6~10 epoch 0.05, 11~15 epoch 0.025라서 0.025예요(torch로 확인).</p></details>
+
+<h3>Q12. Week08_1 결과는 어떻게 읽어요?</h3>
+<p><b>답.</b> <b>best epoch 18, val 58.55%</b>에서 저장했고, 그 모델로 test 2,000장을 재서 <b>test loss 1.2012, test accuracy 56.80%</b>가 나왔어요. 과제2보다 val 곡선이 훨씬 덜 출렁였어요.</p>
+<table>
+  <tr><th>epoch</th><th>lr</th><th>train loss</th><th>train acc</th><th>val loss</th><th>val acc</th><th>저장</th></tr>
+  <tr><td>1</td><td>0.01</td><td>2.0654</td><td>25.68%</td><td>1.7895</td><td>36.20%</td><td>best</td></tr>
+  <tr><td>10</td><td>0.01</td><td>1.3849</td><td>49.72%</td><td>1.2482</td><td>54.85%</td><td>best</td></tr>
+  <tr><td>11</td><td><b>0.001</b></td><td>1.2934</td><td>53.12%</td><td>1.1962</td><td>56.10%</td><td>best</td></tr>
+  <tr><td><b>18</b></td><td>0.001</td><td>1.2280</td><td>56.24%</td><td>1.1464</td><td><b>58.55%</b></td><td><b>마지막 best</b></td></tr>
+  <tr><td>20</td><td>0.001</td><td>1.2101</td><td>56.32%</td><td>1.1431</td><td>58.55%</td><td>저장 안 함</td></tr>
+</table>
+<p>20 epoch도 58.55%로 같지만 저장하지 않아요. 저장 조건이 "더 클 때만(&gt;)"이라 같으면 덮어쓰지 않거든요. lr이 0.001로 줄어든 11 epoch부터 val이 오르내리면서도 전체적으로는 올라갔어요.</p>
+<p>눈에 띄는 점은 <b>train loss가 val loss보다 크다</b>는 거예요(18 epoch 1.2280 vs 1.1464). train에는 crop·flip으로 변형된 더 어려운 사진이 들어가고, val에는 원본이 들어가기 때문이에요. 교수님도 이렇게 설명했어요.</p>
+<p>다만 과제2와 비교해 augmentation·Normalize·momentum·StepLR과 train 크기까지 여러 개가 한꺼번에 바뀌었어요. 그래서 무엇 덕분에 안정됐는지 정확히 가르려면 하나씩 바꾸는 ablation이 필요해요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>연습 문제(train)를 일부러 비틀어 어렵게 내면 연습 점수는 실제 모의고사(val)보다 낮게 나와요. 그래도 실력은 늘어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>숫자 세 개를 외우세요. best epoch <b>18</b>, val <b>58.55%</b>, test <b>56.80%</b>. "train loss &gt; val loss인 이유" → train에만 augmentation(그리고 Dropout)이 켜져 있어서예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 20 epoch val acc가 18 epoch와 같은 58.55%인데 왜 best는 18인가요?</summary>
+<p>저장 조건이 val_accuracy &gt; best_accuracy(엄격히 클 때)라서 같은 값은 새로 저장하지 않아요.</p></details>
+
+<h3>Q13. confusion matrix(혼동 행렬)는 어떻게 읽어요?</h3>
+<p><b>답.</b> <b>행이 정답, 열이 예측</b>이에요. 대각선이 맞힌 개수이고, class별 정확도는 <b>대각선 값 ÷ 그 행의 합</b>이에요. 대각선 밖의 큰 숫자가 자주 헷갈리는 짝이에요.</p>
+<p>평균 정확도 56.80%만 보면 어느 class가 약한지 몰라요. 그래서 10 × 10 표로 펼쳐 봐요. test 2,000장의 대각선 합이 1,136이라 1,136 ÷ 2,000 = 56.80%로 test accuracy와 같아요.</p>
+<div class="code">cm = confusion_matrix(y_true, y_pred)          # (10, 10)
+class_acc = cm.diagonal() / cm.sum(axis=1)     # class별 accuracy</div>
+<table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>confusion_matrix(y_true, y_pred)</code></td><td>정답 목록과 예측 목록으로 10 × 10 표를 만들어요</td></tr>
+  <tr><td><code>cm.diagonal()</code></td><td>대각선 값 10개(class마다 맞힌 개수)</td></tr>
+  <tr><td><code>cm.sum(axis=1)</code></td><td>행마다 더하기 = class마다 정답 개수</td></tr>
+</table>
+<table>
+  <tr><th>class</th><th>맞힌 수 ÷ 행 합</th><th>정확도</th></tr>
+  <tr><td>cat (가장 낮음)</td><td>76 ÷ 198</td><td><b>38.38%</b></td></tr>
+  <tr><td>bird</td><td>92 ÷ 204</td><td>45.10%</td></tr>
+  <tr><td>dog</td><td>87 ÷ 187</td><td>46.52%</td></tr>
+  <tr><td>frog</td><td>142 ÷ 207</td><td>68.60%</td></tr>
+  <tr><td>ship (가장 높음)</td><td>127 ÷ 173</td><td><b>73.41%</b></td></tr>
+</table>
+<p>대각선 밖에서 가장 큰 칸은 <b>정답 cat → 예측 dog 49개</b>, 그다음 <b>정답 truck → 예측 automobile 41개</b>예요. 닮은 동물끼리, 닮은 차끼리 헷갈린 거예요. 하위 4개(cat·bird·dog·deer)가 모두 동물이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>반 성적표에서 평균만 보지 않고 과목별로 펼쳐 보면 "수학은 잘하는데 영어 듣기가 약하다"가 보여요. confusion matrix는 class별 성적표이자 "무엇을 무엇으로 착각했나" 오답 노트예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>class별 정확도는 <b>행</b>으로 나눠요(그 class 정답 중 맞힌 비율). 열로 나누는 건 다른 뜻이에요. "행 = 정답, 열 = 예측", "대각선 = 맞힌 개수"를 그대로 외우세요. class마다 test 장수가 달라서(173~214장) 맞힌 개수만으로 비교하면 안 돼요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 정답 dog 행의 합이 187이고 대각선이 87이면 dog 정확도는?</summary>
+<p>87 ÷ 187 ≈ 46.52%예요.</p></details>
+
+<div class="box tip"><span class="t">이 장 3줄 요약</span>
+<ul>
+<li>같은 모델을 층별 또는 Sequential(features·classifier)로 쓰면 파라미터 수(19,466)는 같지만 이름(conv1.weight vs features.0.weight)이 달라 서로의 state_dict를 load할 수 없어요. named_children()은 바로 아래 층만, Sequential 모델이면 2개예요.</li>
+<li>곡선 진단 — gap 크면 과적합(Dropout·augmentation·모델 줄이기), 둘 다 낮으면 과소적합(모델 키우기·lr 올리기), 출렁이면 lr 낮추기·momentum·StepLR. 원인은 하나만 바꾸는 ablation으로 확인해요.</li>
+<li>자리 — augmentation·Normalize는 transform(augmentation은 train만, 꺼낼 때마다 적용되는 규칙), momentum은 optimizer(0.9 × 3 + 1 = 3.7), scheduler.step()은 epoch 끝(0.01 → 0.001). 결과 best 18·val 58.55%·test 56.80%, cat 38.38% 최저, cat→dog 49.</li>
+</ul>
+</div>

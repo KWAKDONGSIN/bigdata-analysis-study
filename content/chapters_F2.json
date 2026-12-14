@@ -1,0 +1,2 @@
+[{"id":"c13","title":"Week06 — 가장 좋은 모델 고르고 test로 한 번 평가","sub":"make_loaders·batch 수·파라미터 수, val 최고일 때만 저장(-1.0과 >), state_dict 복원, test는 한 번, 실습1과 12/7 공정한 비교","groups":["f_w06"],"srcs":"Week06 노트북 · 실습1풀이 · 11/30·12/7 녹취"},
+{"id":"c14","title":"Week07 CNN 기초 — 합성곱·출력 크기·파라미터","sub":"합성곱 손계산, ⌊(H+2P−K)/S⌋+1, Conv2d weight shape·파라미터 수, MaxPool, 최신 SimpleCNN·SimpleCNN_pool, 12/7 손 실습, 실습3","groups":["f_cnn"],"srcs":"Week07 업데이트1204 노트북·PPT · 실습3 노트북 · 11/30·12/7 녹취"}]

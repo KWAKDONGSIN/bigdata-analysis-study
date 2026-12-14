@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q1. MLP로도 되는데 왜 CNN을 써요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k4"><a href="index.html#c14">← 보드</a><span>Week07 CNN 기초 — 합성곱·출력 크기·파라미터 · 1/15</span></div><h1>Q1. MLP로도 되는데 왜 CNN을 써요?</h1>
+<p><b>답.</b> <a class="w" href="words.html#w80" data-w="80">MLP</a>는 그림을 <a class="w" href="words.html#w56" data-w="56">Flatten</a>으로 한 줄로 펴는 순간 "어떤 픽셀이 이웃인지"라는 공간 정보를 잃어요. <a class="w" href="words.html#w164" data-w="164">CNN</a>은 (B, C, H, W) <a class="w" href="words.html#w35" data-w="35">모양</a>을 유지하고 이웃 픽셀끼리 계산해요.</p>
+<p>28×28 그림을 784칸 한 줄로 펴면, 위아래로 붙어 있던 두 픽셀이 28칸이나 떨어져요. MLP는 출력 하나가 784칸 전부와 연결돼 있어서 이웃인지 아닌지를 따지지 않아요.</p>
+<p>CNN은 출력 한 칸을 정할 때 3×3 같은 작은 영역만 봐요. 교수님 말로는 "관여한 픽셀이 여기 9개밖에 없어요". 그리고 같은 <a class="w" href="words.html#w166" data-w="166">kernel</a>을 모든 위치에 똑같이 써서(<a class="w" href="words.html#w173" data-w="173">가중치 공유</a>) <a class="w" href="words.html#w7" data-w="7">파라미터</a>가 적어요.</p>
+<div class="tw"><table>
+  <tr><th>구분</th><th>MLP</th><th>CNN</th></tr>
+  <tr><td>입력 모양</td><td>(B, 784)로 폄</td><td>(B, C, H, W) 그대로</td></tr>
+  <tr><td>출력 한 칸이 보는 범위</td><td>784 픽셀 전부</td><td>작은 영역(예: 3×3)</td></tr>
+  <tr><td>이웃 정보</td><td>펴는 순간 사라짐</td><td>살아 있음</td></tr>
+  <tr><td><a class="w" href="words.html#w68" data-w="68">가중치</a></td><td>위치마다 다름</td><td>같은 kernel을 모든 위치에 재사용</td></tr>
+</table></div>
+<div class="box eg"><span class="t">비유</span>
+<p>퍼즐 조각을 한 줄로 늘어놓으면 어느 조각이 옆에 붙어 있었는지 알 수 없어요. CNN은 퍼즐판 위에서 바로 옆 조각끼리 비교해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"Flatten하면 무엇을 잃나?" → 픽셀이 서로 이웃이라는 <b>공간 구조 정보</b>. CNN의 장점은 "공간 정보 유지, 가중치 공유로 파라미터가 적음".</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 3×3 kernel을 쓰는 CNN에서 출력 한 칸 계산에 관여하는 입력 픽셀은 몇 개인가요(채널 1개)?</summary>
+<p>9개예요. 3×3 창 안의 픽셀만 봐요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q1. MLP로도 되는데 왜 CNN을 써요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c14-02.html">다음 카드 → Q2. 합성곱(convolution)은 손으로 어떻게 계산해요? ★★</a><div class="pn"><a href="index.html#c14"><b>← 이전</b>보드로</a><a class="next" href="quiz.html#c14"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북·PPT · 실습3 노트북 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q7. Normalize는 뭐고, BatchNorm과는 뭐가 달라요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k6"><a href="index.html#c16">← 보드</a><span>Week08 ① 성능 올리기 · 7/14</span></div><h1>Q7. Normalize는 뭐고, BatchNorm과는 뭐가 달라요?</h1>
+<p><b>답.</b> <a class="w" href="words.html#w186" data-w="186">Normalize</a>는 <b>입력 사진에 한 번</b>, <a class="w" href="words.html#w172" data-w="172">채널</a>마다 (값 − 평균) ÷ 표준편차를 하는 변환이에요. 평균·표준편차는 <b><a class="w" href="words.html#w118" data-w="118">데이터셋</a> 전체에서 미리 구해 둔 <a class="w" href="words.html#w199" data-w="199">고정</a>값</b>이에요. BatchNorm은 모델 안 <b>층마다</b>, <a class="w" href="words.html#w114" data-w="114">batch</a>가 들어올 때마다 계산해요.</p>
+<div class="code">mean = (0.4914, 0.4822, 0.4465)   # R, G, B — CIFAR-10 train set에서 미리 구한 값
+std  = (0.2470, 0.2435, 0.2616)
+transforms.Normalize(mean, std)</div>
+<p><a class="w" href="words.html#w149" data-w="149">ToTensor</a>()로 0~1이 된 값이 Normalize를 지나면 대략 −2~+2가 되고 음수도 생겨요. 0 근처로 고르게 퍼지니 <a class="w" href="words.html#w135" data-w="135">학습</a>이 안정적이에요.</p>
+<div class="box eg"><span class="t">계산 세 줄 — R 채널</span>
+<p>공식 — (x − mean) ÷ std<br>
+대입 — 0이면 (0 − 0.4914) ÷ 0.2470, 1이면 (1 − 0.4914) ÷ 0.2470<br>
+답 — <b>약 −1.989, 약 2.059</b> (torch로 확인)</p>
+</div>
+<div class="tw"><table>
+  <tr><th></th><th>Normalize</th><th>BatchNorm2d</th></tr>
+  <tr><td>어디에</td><td>입력 사진, transform에 한 번</td><td>모델 안, Conv 뒤마다</td></tr>
+  <tr><td>평균·표준편차</td><td>데이터셋 전체로 미리 계산, 고정</td><td>batch마다 계산(<a class="w" href="words.html#w130" data-w="130">eval</a>은 running 값)</td></tr>
+  <tr><td>학습 <a class="w" href="words.html#w7" data-w="7">파라미터</a></td><td><a class="w" href="words.html#w142" data-w="142">없음</a></td><td>γ, β (2C개)</td></tr>
+  <tr><td>train과 eval</td><td>똑같이 적용</td><td>다르게 동작</td></tr>
+  <tr><td>쓰는 곳</td><td>train·val·test 모두</td><td>모델이 늘</td></tr>
+</table></div>
+<div class="box eg"><span class="t">비유</span>
+<p>Normalize는 공장 입구에서 원료를 표준 규격으로 한 번 맞추는 것, BatchNorm은 공정 단계마다 중간 제품을 그때그때 맞추는 품질 관리예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"Normalize의 mean·std는 학습된다"는 X예요. 미리 구한 고정값이에요. Normalize는 train·val·test에 <b>모두 같은 값</b>으로 넣어요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — Normalize와 BatchNorm 중 학습 파라미터가 있는 것은?</summary>
+<p>BatchNorm이에요(γ, β). Normalize는 파라미터가 0개예요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q7. Normalize는 뭐고, BatchNorm과는 뭐가 달라요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c16-08.html">다음 카드 → Q8. augmentation(데이터 증강)은 뭐예요?</a><div class="pn"><a href="c16-06.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c16"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week08_1 노트북 · Week08 PPT(1211) · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

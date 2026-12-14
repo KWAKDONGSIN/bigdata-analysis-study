@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q12. sum(p.numel() for p in model.parameters())는? ★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k1"><a href="index.html#c11">← 보드</a><span>기말 코드 읽기 다리 (파이썬·PyTorch 최소) · 12/14</span></div><h1>Q12. sum(p.numel() for p in model.parameters())는? ★★</h1>
+<p><b>답.</b> 모델의 <a class="w" href="words.html#w7" data-w="7">파라미터</a>(<a class="w" href="words.html#w68" data-w="68">weight</a>, <a class="w" href="words.html#w69" data-w="69">bias</a>) <a class="w" href="words.html#w31" data-w="31">텐서</a>를 하나씩 꺼내 <a class="w" href="words.html#w39" data-w="39">원소 수</a>를 세고, 그걸 전부 더한 총 파라미터 수예요.</p>
+<p><code>model.parameters()</code>는 모델이 가진 <a class="w" href="words.html#w135" data-w="135">학습</a> 숫자 묶음(텐서)을 하나씩 내줘요. <code>p.numel()</code>은 그 텐서의 원소 개수(number of elements, <a class="w" href="words.html#w35" data-w="35">shape</a>의 곱)예요. 괄호 안의 <code>... for p in ...</code>은 "p를 바꿔 가며 앞의 값을 만들어 내라"는 한 줄 반복이고, 바깥 <code>sum(...)</code>이 그걸 다 더해요.</p>
+<p>교수님은 이 줄을 "거의 공식처럼 쓰이는" 코드라고 했어요(11/30 27:51). 손계산은 <a class="w" href="words.html#w67" data-w="67">Linear</a>(in, out)마다 in × out + out이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>창고의 상자(파라미터 텐서)를 하나씩 열어 안의 물건 개수를 세고 전부 더하는 재고 조사예요.</p>
+</div>
+<div class="code">model = LinearClassifier()          # Flatten → Linear(784, 10)
+print(sum(p.numel() for p in model.parameters()))
+
+mlp = nn.Sequential(nn.Flatten(), nn.Linear(784, 128), nn.ReLU(), nn.Linear(128, 10))
+print(sum(p.numel() for p in mlp.parameters()))</div>
+<div class="code">7850
+101770</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">계산</th><th>세 줄 손풀이</th></tr>
+  <tr><td>Linear(784, 10)</td><td>공식 in×out+out → 784×10 + 10 → <b>7,850</b></td></tr>
+  <tr><td><a class="w" href="words.html#w80" data-w="80">MLP</a> 784→128→10</td><td>(784×128+128) + (128×10+10) → 100,480 + 1,290 → <b>101,770</b></td></tr>
+  <tr><td><a class="w" href="words.html#w56" data-w="56">Flatten</a>, <a class="w" href="words.html#w75" data-w="75">ReLU</a></td><td>파라미터 0개라 더할 것이 없어요</td></tr>
+</table></div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>Linear 하나 = in × out + out. 층이 여럿이면 층마다 구해서 더해요. Flatten·ReLU·MaxPool은 0개예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — nn.Linear(3, 2)의 파라미터 수는?</summary>
+<p>8개예요. 3 × 2 + 2 = 8(torch 확인).</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q12. sum(p.numel() for p in model.parameters())는? ★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c11-13.html">다음 카드 → Q13. 이제 train_one_epoch 전체를 읽을 수 있나요? ★★★ 외우기</a><div class="pn"><a href="c11-11.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c11"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 기말분석 4절 최소 문법표 · AtoZ 공식 카드 · Week05 셀 43 · Week06 셀 22 · 11/16·11/30 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q13. 이제 train_one_epoch 전체를 읽을 수 있나요? ★★★ 외우기 · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k1"><a href="index.html#c11">← 보드</a><span>기말 코드 읽기 다리 (파이썬·PyTorch 최소) · 13/14</span></div><h1>Q13. 이제 train_one_epoch 전체를 읽을 수 있나요? ★★★ 외우기</h1>
+<p><b>답.</b> 네. 지금까지 본 문법을 모으면 19줄이 전부 읽혀요. 줄마다 어떤 질문에서 배웠는지 옆에 적어 두었어요.</p>
+<p>교수님이 "어떤 <a class="w" href="words.html#w111" data-w="111">클래시피케이션</a>에서도 쓸 수 있는 <a class="w" href="words.html#w135" data-w="135">트레이닝</a> <a class="w" href="words.html#w6" data-w="6">함수</a>예요. 그냥 외우세요"라고 한 함수예요(11/16 37:39). <a class="w" href="words.html#w157" data-w="157">평가 함수</a> <code>evaluate</code>는 이것에서 <a class="w" href="words.html#w105" data-w="105">optimizer</a> <a class="w" href="words.html#w7" data-w="7">인자</a>와 세 줄(<a class="w" href="words.html#w92" data-w="92">zero_grad</a>, <a class="w" href="words.html#w86" data-w="86">backward</a>, <a class="w" href="words.html#w108" data-w="108">step</a>)을 빼고, <code>model.eval()</code>과 <code>with torch.no_grad():</code>를 넣은 판이에요(12장 Q13).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>한 <a class="w" href="words.html#w116" data-w="116">epoch</a>은 문제집 한 권을 다 푸는 일이에요. 장부를 비우고(0), 한 쪽(<a class="w" href="words.html#w114" data-w="114">batch</a>)씩 풀고 채점하고 틀린 걸 고치고(5단계), 점수를 장부에 쌓은 뒤(<a class="w" href="words.html#w143" data-w="143">+=</a>), 마지막에 평균 점수를 내요(<a class="w" href="words.html#w9" data-w="9">return</a>).</p>
+</div>
+<div class="code">def train_one_epoch(model, data_loader, criterion, optimizer, device):
+    model.train()
+    total_loss = 0.0
+    total_correct = 0
+    total_samples = 0
+    for x, y in data_loader:
+        x = x.to(device)
+        y = y.to(device)
+        optimizer.zero_grad()
+        logits = model(x)
+        loss = criterion(logits, y)
+        loss.backward()
+        optimizer.step()
+        n = y.size(0)
+        total_loss += loss.item() * n
+        predictions = logits.argmax(dim=1)
+        total_correct += (predictions == y).sum().item()
+        total_samples += n
+    return total_loss / total_samples, total_correct / total_samples</div>
+<div class="tw"><table>
+  <tr><th style="width:44%">코드 줄</th><th>무슨 뜻 (배운 곳)</th></tr>
+  <tr><td><code>def train_one_epoch(...):</code></td><td>재료 5개를 받는 함수 정의 (Q1)</td></tr>
+  <tr><td><code>model.train()</code></td><td><a class="w" href="words.html#w129" data-w="129">학습 모드</a>로. evaluate 뒤에 돌아왔을 때를 위해 매번 불러요</td></tr>
+  <tr><td><code>total_... = 0</code> 세 줄</td><td>이번 epoch 장부를 0으로 (Q4)</td></tr>
+  <tr><td><code>for x, y in data_loader:</code></td><td>batch 수만큼 반복, <a class="w" href="words.html#w140" data-w="140">튜플 풀기</a> (Q3)</td></tr>
+  <tr><td><code>x = x.to(device)</code></td><td>모델과 같은 <a class="w" href="words.html#w37" data-w="37">장치</a>로 (Q10)</td></tr>
+  <tr><td><code>optimizer.zero_grad()</code></td><td>지난 batch의 <a class="w" href="words.html#w83" data-w="83">기울기</a> 지우기. backward는 기울기를 더해 <a class="w" href="words.html#w49" data-w="49">쌓기</a> 때문이에요</td></tr>
+  <tr><td><code>logits = model(x)</code></td><td><a class="w" href="words.html#w70" data-w="70">forward</a> 실행, (B, 10) (Q8)</td></tr>
+  <tr><td><code>loss = criterion(logits, y)</code></td><td>batch <a class="w" href="words.html#w132" data-w="132">평균 loss</a> 숫자 하나 (12장 Q9)</td></tr>
+  <tr><td><code>loss.backward()</code> / <code>optimizer.step()</code></td><td>기울기 계산 / <a class="w" href="words.html#w68" data-w="68">가중치</a> 고치기</td></tr>
+  <tr><td><code>n = y.size(0)</code></td><td>이 batch의 실제 <a class="w" href="words.html#w113" data-w="113">sample</a> 수 (Q10)</td></tr>
+  <tr><td><code>total_loss += loss.item() * n</code></td><td>평균 × n = 이 batch <a class="w" href="words.html#w99" data-w="99">loss</a> 합을 <a class="w" href="words.html#w91" data-w="91">누적</a> (Q4, Q11)</td></tr>
+  <tr><td><code>logits.argmax(dim=1)</code>, <code>(… == y).sum().item()</code></td><td>예측 <a class="w" href="words.html#w2" data-w="2">번호</a>, 맞힌 수 누적 (Q11)</td></tr>
+  <tr><td><code>return a / b, c / b</code></td><td>(epoch 평균 loss, <a class="w" href="words.html#w154" data-w="154">accuracy</a> 0~1) <a class="w" href="words.html#w139" data-w="139">튜플</a>로 돌려줘요 (Q1·Q2)</td></tr>
+</table></div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>빈칸 단골 자리는 <code>optimizer</code>(인자), <code>train()</code>, <code>zero_grad()</code>, <code>backward()</code>, <code>step()</code>, <code>item()</code>, <code>argmax(dim=1)</code>, <code>total_samples</code>예요. 백지에 이 함수를 두 번 써 보고 위 코드와 대조하세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 이 함수를 train_loss, train_acc = train_one_epoch(...)로 받을 수 있는 이유는?</summary>
+<p>마지막 줄 return이 값 두 개를 튜플로 돌려주기 때문이에요. 그래서 <a class="w" href="words.html#w0" data-w="0">변수</a> 두 개로 나눠 받아요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q13. 이제 train_one_epoch 전체를 읽을 수 있나요? ★★★ 외우기"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c11-14.html">다음 카드 → 이 장 3줄 요약</a><div class="pn"><a href="c11-12.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c11"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 기말분석 4절 최소 문법표 · AtoZ 공식 카드 · Week05 셀 43 · Week06 셀 22 · 11/16·11/30 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

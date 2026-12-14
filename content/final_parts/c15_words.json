@@ -1,0 +1,86 @@
+[
+ {
+  "term": "BatchNorm2d",
+  "aka": [
+   "배치 정규화",
+   "BN",
+   "Batch Normalization"
+  ],
+  "en": "Batch Normalization 2d",
+  "easy": "Conv 뒤에서 채널마다 batch 안의 값을 평균 0, 표준편차 1로 맞춘 뒤 γ를 곱하고 β를 더하는 층이에요. shape은 그대로고 파라미터는 2 × 채널 수예요."
+ },
+ {
+  "term": "num_features",
+  "aka": [
+   "BatchNorm2d 인자"
+  ],
+  "en": "Number of features",
+  "easy": "BatchNorm2d 괄호 안 숫자예요. 바로 앞 Conv2d의 out_channels와 같아야 해요. 다르면 running_mean 개수 에러가 나요."
+ },
+ {
+  "term": "γ·β",
+  "aka": [
+   "감마",
+   "베타",
+   "gamma",
+   "beta",
+   "bn.weight",
+   "bn.bias"
+  ],
+  "en": "Scale and shift",
+  "easy": "BatchNorm이 정규화한 값에 곱하는 γ와 더하는 β예요. 채널마다 하나씩 있고 학습돼요. torch 이름은 weight, bias예요."
+ },
+ {
+  "term": "running_mean·running_var",
+  "aka": [
+   "누적 평균",
+   "누적 분산",
+   "running 통계"
+  ],
+  "en": "Running mean / variance",
+  "easy": "학습 중 batch가 지날 때마다 0.9 × 이전 + 0.1 × 이번 batch로 조금씩 갱신해 둔 평균·분산이에요. eval 때 이것으로 정규화해요."
+ },
+ {
+  "term": "buffer",
+  "aka": [
+   "버퍼",
+   "buffers()"
+  ],
+  "en": "Buffer",
+  "easy": "모델이 저장하지만 학습 파라미터는 아닌 값이에요. running_mean·running_var가 대표예요. 파라미터 수에는 안 세지만 state_dict에는 들어가요."
+ },
+ {
+  "term": "Dropout",
+  "aka": [
+   "드롭아웃",
+   "nn.Dropout"
+  ],
+  "en": "Dropout",
+  "easy": "학습 때 넘어오는 값을 원소마다 확률 p로 0으로 만들고 남은 값을 1/(1−p)배 하는 층이에요. eval에서는 그대로 통과하고 파라미터는 0개예요. 과적합을 줄여요."
+ },
+ {
+  "term": "CIFAR10",
+  "aka": [
+   "CIFAR-10",
+   "시파텐"
+  ],
+  "en": "CIFAR-10",
+  "easy": "32×32 컬러 사진 10개 클래스(airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck) 데이터셋이에요. 한 장이 (3, 32, 32)라 첫 Conv의 in_channels가 3이에요."
+ },
+ {
+  "term": "ToTensor",
+  "aka": [
+   "transforms.ToTensor()"
+  ],
+  "en": "ToTensor",
+  "easy": "사진을 (채널, 세로, 가로) 텐서로 바꾸고 0~255 값을 0~1로 바꾸는 변환이에요."
+ },
+ {
+  "term": "random_split",
+  "aka": [
+   "데이터 나누기"
+  ],
+  "en": "random_split",
+  "easy": "데이터셋을 정한 개수대로 무작위로 나눠요. 과제2는 50,000장을 6,000 / 2,000 / 2,000 / 40,000으로 나눴어요."
+ }
+]

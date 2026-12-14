@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q9. 저장한 가중치는 어떻게 다시 불러와요? 왜 같은 클래스가 필요해요? ★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k3"><a href="index.html#c13">← 보드</a><span>Week06 — 가장 좋은 모델 고르고 test로 한 번 평가 · 9/14</span></div><h1>Q9. 저장한 가중치는 어떻게 다시 불러와요? 왜 같은 클래스가 필요해요? ★★</h1>
+<p><b>답.</b> 같은 <a class="w" href="words.html#w17" data-w="17">클래스</a>로 빈 모델("껍데기")을 먼저 만들고, 거기에 <code>load_state_dict</code>로 <a class="w" href="words.html#w161" data-w="161">저장</a>한 숫자를 채워 넣어요. <a class="w" href="words.html#w159" data-w="159">state_dict</a>에는 숫자만 있고 구조는 없기 때문이에요.</p>
+<p><code>state_dict()</code>는 <a class="w" href="words.html#w68" data-w="68">가중치</a>를 이름별로 담은 <a class="w" href="words.html#w141" data-w="141">사전</a>(dict)이에요. 사전은 "이름표 → 값" 짝을 모은 자료예요. <a class="w" href="words.html#w80" data-w="80">MLP</a>라면 <code>fc1.weight</code>, <code>fc1.bias</code>, <code>fc2.weight</code>, <code>fc2.bias</code> 네 이름이 들어 있어요.</p>
+<p>이름이나 <a class="w" href="words.html#w35" data-w="35">모양</a>이 안 맞으면 <a class="w" href="words.html#w14" data-w="14">에러</a>가 나요. 예를 들어 <a class="w" href="words.html#w67" data-w="67">Linear</a>로 <a class="w" href="words.html#w135" data-w="135">학습</a>한 파일(<code>fc.weight</code>)을 MLPClassifier에 넣으면 "<a class="w" href="words.html#w81" data-w="81">fc1</a>.weight가 없다"는 <code>RuntimeError</code>가 나요(torch로 확인). 교수님 말로는 "구조가 안 맞으면 당연히 에러가 나는 거죠".</p>
+<div class="code">best_model = MLPClassifier().to(device)
+best_model.load_state_dict(
+    torch.load("best.pt", map_location=device, weights_only=True)
+)
+best_model.eval()</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>MLPClassifier().to(device)</code></td><td>같은 클래스로 새 모델(껍데기)을 만들어 <a class="w" href="words.html#w37" data-w="37">장치</a>에 올려요</td></tr>
+  <tr><td><code>torch.load("best.pt", ...)</code></td><td>파일에서 가중치 사전을 읽어요</td></tr>
+  <tr><td><code>load_state_dict(...)</code></td><td>읽은 숫자를 껍데기의 같은 이름 자리에 덮어써요</td></tr>
+  <tr><td><code>best_model.eval()</code></td><td><a class="w" href="words.html#w130" data-w="130">평가 모드</a>로 바꿔요</td></tr>
+</table></div>
+<p>하나 더 조심할 게 있어요. 학습이 끝난 <code>model</code> <a class="w" href="words.html#w0" data-w="0">변수</a>에는 <b>마지막(20) <a class="w" href="words.html#w116" data-w="116">epoch</a></b> 가중치가 들어 있어요. 15 epoch 가중치는 파일과, 그 파일을 불러온 <code>best_model</code>에만 있어요. test는 <code>best_model</code>로 해요.</p>
+<div class="box eg"><span class="t">비유 — 교수님의 "껍데기"</span>
+<p>레시피 카드(state_dict)에는 "설탕 3g, 소금 1g"처럼 숫자만 적혀 있어요. 어떤 냄비에 어떤 순서로 넣을지(구조)는 카드에 없어요. 그래서 같은 냄비 세트(같은 클래스)를 먼저 꺼내 놓고 카드의 숫자를 따라야 해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>순서는 ① 같은 클래스로 모델 생성 ② <code>load_state_dict(torch.load(path))</code> ③ <code>eval()</code>. "학습이 끝난 model 변수에 best 가중치가 들어 있다" → 틀림.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — LinearClassifier로 저장한 파일을 MLPClassifier에 불러오면?</summary>
+<p>RuntimeError가 나요. 이름(fc 대 fc1, fc2)과 모양이 맞지 않아요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q9. 저장한 가중치는 어떻게 다시 불러와요? 왜 같은 클래스가 필요해요? ★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c13-10.html">다음 카드 → Q10. test는 왜 딱 한 번만 해요? ★★★</a><div class="pn"><a href="c13-08.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c13"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week06 노트북 · 실습1풀이 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

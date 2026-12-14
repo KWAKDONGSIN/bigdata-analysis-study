@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q7. 학습 로그는 어떻게 읽어요? &quot;← best 저장&quot;은 뭐예요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k3"><a href="index.html#c13">← 보드</a><span>Week06 — 가장 좋은 모델 고르고 test로 한 번 평가 · 7/14</span></div><h1>Q7. 학습 로그는 어떻게 읽어요? &quot;← best 저장&quot;은 뭐예요?</h1>
+<p><b>답.</b> 그 <a class="w" href="words.html#w116" data-w="116">epoch</a>에 기록을 깨서 파일을 새로 <a class="w" href="words.html#w161" data-w="161">저장</a>했다는 표시예요. <b>마지막으로 표시가 붙은 epoch이 <a class="w" href="words.html#w162" data-w="162">best epoch</a></b>이에요.</p>
+<p>아래는 Week06 <a class="w" href="words.html#w16" data-w="16">노트북</a>의 <a class="w" href="words.html#w80" data-w="80">MLP</a> 20 epoch 실제 출력이에요. 표시가 붙은 epoch은 1, 2, 4, 5, 6, 8, 12, 15예요. 마지막 표시가 15라서 best_epoch = 15, val <a class="w" href="words.html#w154" data-w="154">정확도</a> 82.80%예요.</p>
+<div class="code">[MLP] Epoch  1/20: train loss=1.5416, train acc=52.38%, val loss=1.1081, val acc=54.30% ← best 저장
+[MLP] Epoch  2/20: train loss=0.9205, train acc=67.08%, val loss=1.0101, val acc=63.50% ← best 저장
+[MLP] Epoch  3/20: train loss=0.7859, train acc=71.32%, val loss=1.0880, val acc=63.20%
+[MLP] Epoch  4/20: train loss=0.7129, train acc=75.00%, val loss=0.7840, val acc=71.30% ← best 저장
+[MLP] Epoch  5/20: train loss=0.6616, train acc=76.36%, val loss=0.6981, val acc=74.20% ← best 저장
+[MLP] Epoch  6/20: train loss=0.6239, train acc=77.88%, val loss=0.7469, val acc=74.30% ← best 저장
+[MLP] Epoch  7/20: train loss=0.5916, train acc=78.70%, val loss=1.1095, val acc=68.00%
+[MLP] Epoch  8/20: train loss=0.5686, train acc=79.84%, val loss=0.6670, val acc=78.00% ← best 저장
+...
+[MLP] Epoch 12/20: train loss=0.5118, train acc=81.92%, val loss=0.5692, val acc=80.10% ← best 저장
+...
+[MLP] Epoch 15/20: train loss=0.4722, train acc=83.40%, val loss=0.5211, val acc=82.80% ← best 저장
+[MLP] Epoch 16/20: train loss=0.4662, train acc=82.84%, val loss=0.6165, val acc=78.40%
+...
+[MLP] Epoch 20/20: train loss=0.4344, train acc=84.96%, val loss=1.4358, val acc=67.80%</div>
+<div class="tw"><table>
+  <tr><th style="width:38%">로그 부분</th><th>무슨 뜻</th></tr>
+  <tr><td><code>Epoch 15/20</code></td><td>20번 중 15번째 epoch</td></tr>
+  <tr><td><code>val acc=82.80%</code></td><td><a class="w" href="words.html#w10" data-w="10">f-string</a>의 <code>:.2%</code>가 0.828을 백분율 소수 둘째 자리로 바꿔 찍은 것</td></tr>
+  <tr><td><code>← best 저장</code></td><td>이번에 기록을 깨서 <a class="w" href="words.html#w158" data-w="158">best.pt</a>를 덮어썼다는 뜻</td></tr>
+</table></div>
+<p>눈여겨볼 점은 마지막 epoch이에요. 20 epoch의 val은 67.80%로 best(82.80%)보다 15.0%p나 낮아요. train 정확도는 꾸준히 오르는데 val은 오르내려요. 그래서 "마지막 epoch이 제일 좋다"는 보장이 없고, 최고 순간을 저장해 두는 거예요.</p>
+<p>참고로 Week06 슬라이드는 MLP best를 82.90%로 적었지만 실행된 노트북 출력은 82.80%예요. 이 사이트는 노트북 숫자를 따라요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>시험 공부를 오래 하면 어느 순간부터 문제집 답만 외워서 모의고사 점수가 오히려 떨어질 수 있어요. 그래서 모의고사 최고점 날의 상태를 기억해 두는 거예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>로그 문제는 "← best 저장"이 붙은 <b>마지막</b> 줄을 찾으세요. 그 epoch이 best, 그 줄의 val acc가 best 정확도예요. MLP는 15 epoch, 82.80%, 마지막 epoch 67.80%.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 위 MLP 학습에서 파일은 모두 몇 번 저장(덮어쓰기)됐나요?</summary>
+<p>8번이에요. 1, 2, 4, 5, 6, 8, 12, 15 epoch.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q7. 학습 로그는 어떻게 읽어요? &quot;← best 저장&quot;은 뭐예요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c13-08.html">다음 카드 → Q8. 첫 epoch에 val loss가 train loss보다 낮게 나와요. 버그 아니에요?</a><div class="pn"><a href="c13-06.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c13"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week06 노트북 · 실습1풀이 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

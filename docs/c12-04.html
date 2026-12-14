@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q4. batch 수 len(loader)는 어떻게 세요? ★★★ 중간 최저 정답률 · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k2"><a href="index.html#c12">← 보드</a><span>Week05 후반 — 분류 학습과 검증 (11/9 결석 주) · 4/15</span></div><h1>Q4. batch 수 len(loader)는 어떻게 세요? ★★★ 중간 최저 정답률</h1>
+<p><b>답.</b> <code>drop_last=False</code>(기본)면 올림(N ÷ B), <code>drop_last=True</code>면 내림(N ÷ B)이에요. N은 <a class="w" href="words.html#w113" data-w="113">sample</a> 수, B는 <a class="w" href="words.html#w115" data-w="115">batch_size</a>예요.</p>
+<p>중간고사 13번(<a class="w" href="words.html#w101" data-w="101">정답</a>률 36.4%)과 20번(30.3%)이 바로 이 계산이었어요. 기말에는 <a class="w" href="words.html#w148" data-w="148">FashionMNIST</a> 숫자로 다시 나오기 쉬워요. 나눗셈 몫을 구하고, 나머지가 있으면 False일 때만 1을 더해요.</p>
+<p>손풀이 순서는 "64 곱하기 표 → 몫과 나머지 → 나머지가 있으면 +1"이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>사과 10,000개를 64개들이 상자에 담는 일이에요. 꽉 찬 상자 156개에 16개가 남아요. 남은 16개도 작은 상자에 담으면(<a class="w" href="words.html#w124" data-w="124">drop_last</a>=False) 157상자, 버리면(True) 156상자예요.</p>
+</div>
+<div class="tw"><table>
+  <tr><th>N ÷ 64</th><th>몫, 나머지</th><th>drop_last=False</th><th>drop_last=True</th><th>어디서</th></tr>
+  <tr><td>10,000</td><td>64×156 = 9,984 → 156, 나머지 16</td><td><b>157</b> (마지막 16)</td><td>156</td><td><a class="w" href="words.html#w6" data-w="6">함수</a>판 train, test</td></tr>
+  <tr><td>5,000</td><td>64×78 = 4,992 → 78, 나머지 8</td><td><b>79</b> (마지막 8)</td><td>78</td><td>Week06 train</td></tr>
+  <tr><td>1,000</td><td>64×15 = 960 → 15, 나머지 40</td><td><b>16</b> (마지막 40)</td><td>15</td><td>Week06 val</td></tr>
+  <tr><td>60,000</td><td>64×937 = 59,968 → 937, 나머지 32</td><td><b>938</b> (마지막 32)</td><td>937</td><td>셀 30</td></tr>
+  <tr><td>2,000</td><td>64×31 = 1,984 → 31, 나머지 16</td><td><b>32</b> (마지막 16)</td><td>31</td><td>함수판 val</td></tr>
+</table></div>
+<p>세 줄 손풀이(10,000 ÷ 64). 공식 올림(N ÷ B) → 대입 10,000 = 64 × 156 + 16, 나머지가 있으니 156 + 1 → 답 <b>157개, 마지막 <a class="w" href="words.html#w114" data-w="114">batch</a> 16장</b>. 표의 숫자는 전부 torch <a class="w" href="words.html#w122" data-w="122">DataLoader</a>로 직접 확인했어요.</p>
+<div class="code">ds = TensorDataset(torch.zeros(10000, 1, 28, 28), torch.zeros(10000, dtype=torch.long))
+a = DataLoader(ds, batch_size=64)
+b = DataLoader(ds, batch_size=64, drop_last=True)
+sizes = [len(x) for x, y in a]
+print(len(a), sizes[-1], len(b))</div>
+<div class="code">157 16 156</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>외울 세 쌍 — 10,000/64 → 157(마지막 16), 5,000/64 → 79(마지막 8), 1,000/64 → 16(마지막 40). True면 하나씩 줄어요(나머지가 0이 아닐 때).</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 3,000장, batch 64, drop_last=False면 len(loader)와 마지막 batch 크기는?</summary>
+<p>47개, 마지막 56장이에요. 64 × 46 = 2,944, 3,000 − 2,944 = 56(torch 확인).</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q4. batch 수 len(loader)는 어떻게 세요? ★★★ 중간 최저 정답률"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c12-05.html">다음 카드 → Q5. 마지막 batch 크기와 shuffle 함정은요? ★★★</a><div class="pn"><a href="c12-03.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c12"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 10~11주차 · Week05 업데이트1117 노트북 · 11/16 녹취(11/9 재설명) · 중간 13·20번</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

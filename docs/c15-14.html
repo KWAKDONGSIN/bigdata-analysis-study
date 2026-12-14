@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q14. 이미지 크기(해상도)가 바뀌면 모델의 어디를 고쳐야 해요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k5"><a href="index.html#c15">← 보드</a><span>BatchNorm·Dropout·CIFAR10·과제2 · 14/15</span></div><h1>Q14. 이미지 크기(해상도)가 바뀌면 모델의 어디를 고쳐야 해요?</h1>
+<p><b>답.</b> <b>마지막 <a class="w" href="words.html#w81" data-w="81">fc</a>의 in_features만</b> 고치면 돼요. Conv·<a class="w" href="words.html#w174" data-w="174">BN</a> 층은 이미지 크기와 상관없이 그대로 쓸 수 있어요.</p>
+<p>Conv의 <a class="w" href="words.html#w7" data-w="7">파라미터</a>는 <a class="w" href="words.html#w166" data-w="166">kernel</a> 크기와 <a class="w" href="words.html#w172" data-w="172">채널</a> 수로만 정해져요. 사진이 커져도 같은 kernel이 더 많이 미끄러질 뿐이에요. 하지만 <a class="w" href="words.html#w56" data-w="56">Flatten</a> 직전 <a class="w" href="words.html#w167" data-w="167">feature map</a>의 가로세로가 커지니, 펴진 개수(C × H × W)가 달라져요. 그래서 fc 입력 크기만 바뀌어요(12/14 수업에서 교수님이 32 → 100 예로 설명).</p>
+<div class="box eg"><span class="t">계산 세 줄 — 64×64 사진이면</span>
+<p>공식 — fc in_features = 32 × (H ÷ 8) × (W ÷ 8) (pool 세 번으로 ÷8)<br>
+대입 — 32 × (64 ÷ 8) × (64 ÷ 8) = 32 × 8 × 8<br>
+답 — <b>2,048</b>. 그대로 512로 두면 "mat1 and mat2 shapes cannot be multiplied (2x2048 and 512x10)" <a class="w" href="words.html#w14" data-w="14">에러</a>가 나요(torch로 확인). conv1은 여전히 224개예요</p>
+</div>
+<div class="box eg"><span class="t">비유</span>
+<p>같은 도장(kernel)으로 A4 종이에 찍든 A3 종이에 찍든 도장은 바뀌지 않아요. 다만 찍힌 결과를 담을 상자(fc)는 종이가 커진 만큼 커져야 해요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"입력 해상도가 바뀔 때 바꿔야 하는 것" → <a class="w" href="words.html#w67" data-w="67">Linear</a>(fc)의 in_features. "<a class="w" href="words.html#w170" data-w="170">Conv2d</a>의 <a class="w" href="words.html#w68" data-w="68">weight</a> <a class="w" href="words.html#w35" data-w="35">shape</a>이 바뀐다"는 틀린 보기예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 입력이 (3, 16, 16)이면 SimpleCNN_proj2의 fc in_features는?</summary>
+<p>16 → 8 → 4 → 2라서 32 × 2 × 2 = 128이에요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q14. 이미지 크기(해상도)가 바뀌면 모델의 어디를 고쳐야 해요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c15-15.html">다음 카드 → 이 장 3줄 요약</a><div class="pn"><a href="c15-13.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c15"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북 · 12/7 녹취 · 과제2 교수 풀이 · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

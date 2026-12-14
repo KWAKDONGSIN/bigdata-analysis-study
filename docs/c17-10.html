@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q10. ResNet18은 왜 &quot;18&quot;이고 shape·파라미터는 어떻게 돼요? ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k7"><a href="index.html#c17">← 보드</a><span>ResNet과 전이학습 · 10/14</span></div><h1>Q10. ResNet18은 왜 &quot;18&quot;이고 shape·파라미터는 어떻게 돼요? ★★★</h1>
+<p><b>답.</b> stem Conv 1개 + <a class="w" href="words.html#w72" data-w="72">layer</a> 4개 × <a class="w" href="words.html#w193" data-w="193">BasicBlock</a> 2개 × Conv 2개(= 16) + <a class="w" href="words.html#w81" data-w="81">fc</a> 1개 = <b>18층</b>이에요. <a class="w" href="words.html#w7" data-w="7">파라미터</a>는 <b>11,689,512개</b>(약 1,170만)예요. 지름길의 1×1 Conv(3개)는 층 수에 세지 않아요.</p>
+<p>TinyResNet과 같은 BasicBlock을 8개 쌓은 거예요. stage(layer)가 바뀔 때마다 첫 블록이 <a class="w" href="words.html#w168" data-w="168">stride</a> 2라서 <b>가로세로는 절반, <a class="w" href="words.html#w172" data-w="172">채널</a>은 2배</b>가 돼요. 224×224 사진을 넣으면 이렇게 변해요.</p>
+<div class="tw"><table>
+  <tr><th>단계</th><th>출력 shape</th><th>계산</th></tr>
+  <tr><td>입력</td><td>(B, 3, 224, 224)</td><td></td></tr>
+  <tr><td>conv1 7×7, S2, P3</td><td>(B, 64, 112, 112)</td><td>⌊(224 + 6 − 7)/2⌋ + 1 = 112</td></tr>
+  <tr><td>maxpool 3, S2, P1 (stem 끝)</td><td>(B, 64, 56, 56)</td><td>⌊(112 + 2 − 3)/2⌋ + 1 = 56</td></tr>
+  <tr><td>layer1</td><td>(B, 64, 56, 56)</td><td>stride 1, 그대로</td></tr>
+  <tr><td>layer2</td><td>(B, 128, 28, 28)</td><td>절반, 채널 2배</td></tr>
+  <tr><td>layer3</td><td>(B, 256, 14, 14)</td><td></td></tr>
+  <tr><td>layer4</td><td>(B, 512, 7, 7)</td><td></td></tr>
+  <tr><td>avgpool → <a class="w" href="words.html#w56" data-w="56">flatten</a> → fc</td><td>(B, 512, 1, 1) → (B, 512) → (B, 1000)</td><td>ImageNet 1,000<a class="w" href="words.html#w17" data-w="17">클래스</a></td></tr>
+</table></div>
+<div class="code">r = models.resnet18(weights=None)
+print(sum(p.numel() for p in r.parameters()))
+print(len(r.state_dict()))
+for name, child in r.named_children():
+    print(name, sum(p.numel() for p in child.parameters()))</div>
+<div class="code">11689512
+122
+conv1 9408
+bn1 128
+relu 0
+maxpool 0
+layer1 147968
+layer2 525568
+layer3 2099712
+layer4 8393728
+avgpool 0
+fc 513000</div>
+<div class="tw"><table>
+  <tr><th style="width:40%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>models.resnet18(weights=None)</code></td><td>torchvision에 들어 있는 ResNet18을 만들되, 배운 값 없이 랜덤으로 시작</td></tr>
+  <tr><td><code>sum(p.numel() for p in r.parameters())</code></td><td>모든 파라미터 <a class="w" href="words.html#w31" data-w="31">텐서</a>의 <a class="w" href="words.html#w39" data-w="39">원소 수</a>를 더한 총 개수</td></tr>
+  <tr><td><code>len(r.state_dict())</code></td><td><a class="w" href="words.html#w161" data-w="161">저장</a>용 <a class="w" href="words.html#w141" data-w="141">사전</a>의 key(이름) 개수 122. <a class="w" href="words.html#w135" data-w="135">학습</a> 파라미터 62개 + <a class="w" href="words.html#w174" data-w="174">BN</a> 20개의 저장값 3개씩(running_mean, running_var, num_batches_tracked) 60개</td></tr>
+  <tr><td><code>for name, child in r.named_children():</code></td><td>바로 아래 층을 하나씩 꺼내 이름과 개수를 찍어요. <code>for</code>는 하나씩 반복이에요</td></tr>
+</table></div>
+<p>layer4가 약 72%를 차지해요. 채널이 512로 가장 깊어서 Conv 하나당 512 × 512 × 9개씩이기 때문이에요. fc는 512 × 1000 + 1000 = 513,000이에요.</p>
+<div class="box eg"><span class="t">비유 — 4층짜리 건물, 층마다 방 2개</span>
+<p>입구(stem) 하나, 4개 층(layer1~4)에 방(BasicBlock)이 2개씩, 방마다 기계(Conv) 2대, 그리고 출구(fc). 1 + 4×2×2 + 1 = 18이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"18 = 1 + 8 × 2 + 1, 1×1 Conv는 안 센다." 크기는 <b>224 → 112 → 56 → 56 → 28 → 14 → 7 → 1</b>, 채널은 <b>64 → 128 → 256 → 512</b>. 파라미터 <b>11,689,512</b>, <a class="w" href="words.html#w159" data-w="159">state_dict</a> key <b>122</b>.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — ResNet18의 BasicBlock은 모두 몇 개인가요?</summary>
+<p>8개예요. layer 4개 × 2개.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q10. ResNet18은 왜 &quot;18&quot;이고 shape·파라미터는 어떻게 돼요? ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c17-11.html">다음 카드 → Q11. pretrained weight는 뭐고 어떻게 불러와요? ★★</a><div class="pn"><a href="c17-09.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c17"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 8주차 · Week08_2_ResNet_Transfer_Learning.ipynb · Week08 슬라이드(1211) · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

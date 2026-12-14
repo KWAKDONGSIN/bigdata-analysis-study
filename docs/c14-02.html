@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q2. 합성곱(convolution)은 손으로 어떻게 계산해요? ★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k4"><a href="index.html#c14">← 보드</a><span>Week07 CNN 기초 — 합성곱·출력 크기·파라미터 · 2/15</span></div><h1>Q2. 합성곱(convolution)은 손으로 어떻게 계산해요? ★★</h1>
+<p><b>답.</b> <a class="w" href="words.html#w166" data-w="166">kernel</a>을 입력 위에 겹쳐 놓고 <b>같은 자리끼리 곱한 뒤 9개를 전부 더해요</b>. 그 합이 출력 한 칸이에요. 한 칸씩 옮기며 반복해요.</p>
+<p><a class="w" href="words.html#w51" data-w="51">행렬 곱</a>이 아니라 "원소별 곱의 합"이에요. 곱하기 9번, 더하기 한 번이라고 기억하면 돼요. <a class="w" href="words.html#w69" data-w="69">bias</a>가 있으면 마지막에 더해요.</p>
+<p>아래는 Week07 슬라이드 4쪽 예시예요. 5×5 입력에 3×3 kernel을 놓아요.</p>
+<div class="code">입력 x (5×5)          kernel (3×3)
+1 2 0 1 3            +1 +2  0
+0 1 3 1 0            -1 +1 +2
+2 0 1 2 1             0 -1 +1
+1 3 0 1 2
+0 1 2 0 1
+
+out[0,0] = 1·1 + 2·2 + 0·0
+         + 0·(-1) + 1·1 + 3·2
+         + 2·0 + 0·(-1) + 1·1
+         = 1 + 4 + 0 + 0 + 1 + 6 + 0 + 0 + 1 = 13
+
+전체 출력 (3×3)
+13   7  -1
+-1  13   9
+ 5  -1  11</div>
+<div class="tw"><table>
+  <tr><th style="width:30%">단계</th><th>무슨 뜻</th></tr>
+  <tr><td>창 놓기</td><td>입력 왼쪽 위 3×3(1 2 0 / 0 1 3 / 2 0 1)에 kernel을 겹쳐요</td></tr>
+  <tr><td>같은 자리끼리 곱</td><td>9쌍을 하나씩 곱해요</td></tr>
+  <tr><td>전부 더하기</td><td>9개 곱을 더하면 13. 이게 out[0,0]</td></tr>
+  <tr><td>한 칸 옮기기</td><td>오른쪽으로 한 칸 밀어 out[0,1]을 구해요. 가로 3곳, 세로 3곳이라 출력은 3×3</td></tr>
+</table></div>
+<p>전체 출력은 <code>nn.Conv2d(1, 1, 3, bias=False)</code>에 이 kernel을 넣어 torch로 돌려 확인했어요. 세로 경계 kernel(+1 0 −1을 세 줄)로 가운데 3×3이 1로 채워진 5×5 그림을 훑으면 <code>[[-2,0,2],[-3,0,3],[-2,0,2]]</code>이 나와요. 가운데 열이 0인 건 kernel 가운데 열이 0이라서예요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>도장(kernel)을 종이에 찍는 것과 비슷해요. 도장 무늬와 종이 무늬가 잘 겹칠수록 큰 숫자가 나와요. 도장을 한 칸씩 옮겨 가며 찍은 결과를 모은 게 출력이에요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>시험지 여백에 3×3 창만 따로 옮겨 적고, 같은 자리끼리 곱한 9개를 한 줄로 쓴 뒤 더하세요. 마이너스 부호를 놓치는 게 가장 흔한 실수예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 입력 [[1,0,2],[0,1,0],[3,0,1]]에 kernel [[1,0],[0,1]](stride 1, padding 0)을 쓰면 out[0,0]은?</summary>
+<p>2예요. 1·1 + 0·0 + 0·0 + 1·1 = 2. 전체 출력은 [[2,0],[0,2]]예요(torch로 확인).</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q2. 합성곱(convolution)은 손으로 어떻게 계산해요? ★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c14-03.html">다음 카드 → Q3. kernel 숫자(+1, −1 같은 것)는 사람이 정해 줘요?</a><div class="pn"><a href="c14-01.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c14"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북·PPT · 실습3 노트북 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

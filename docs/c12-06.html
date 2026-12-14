@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q6. random_split은 뭐예요? ★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k2"><a href="index.html#c12">← 보드</a><span>Week05 후반 — 분류 학습과 검증 (11/9 결석 주) · 6/15</span></div><h1>Q6. random_split은 뭐예요? ★★</h1>
+<p><b>답.</b> <a class="w" href="words.html#w118" data-w="118">Dataset</a> 하나를 겹치지 않게 정해진 개수로 나눠 주는 <a class="w" href="words.html#w6" data-w="6">함수</a>예요. 길이 <a class="w" href="words.html#w1" data-w="1">리스트</a>의 <b>합이 전체 수와 같아야</b> 해요.</p>
+<p><a class="w" href="words.html#w4" data-w="4">반복문</a>판(셀 40)은 60,000장을 [50000, 10000]으로 나눠 train/<a class="w" href="words.html#w127" data-w="127">validation</a>으로 썼어요. 함수판(셀 43)은 <a class="w" href="words.html#w59" data-w="59">CPU</a>라서 [10000, 2000, 48000]으로 줄였고 48,000은 안 쓰는 몫이에요(11/16 36:22). Week06은 [5000, 1000, 54000]이에요.</p>
+<p><code>generator=torch.Generator().manual_seed(42)</code>는 돌릴 때마다 같은 분할이 나오게 하는 <a class="w" href="words.html#w37" data-w="37">장치</a>예요. 교수님은 "없어도 돼요. 없으면 랜덤이 들어가는 거고"라고 했어요(11/16 1:07:05).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>케이크 60,000조각을 접시 셋에 나눠 담는 거예요. 접시에 적은 개수의 합이 60,000이 아니면 "조각 수가 안 맞아요" 하고 멈춰요.</p>
+</div>
+<div class="code">train_dataset, val_dataset, _ = random_split(dataset, [10000, 2000, 48000],
+                                            generator=torch.Generator().manual_seed(42))
+print(len(train_dataset), len(val_dataset))
+random_split(dataset, [50000, 5000])</div>
+<div class="code">10000 2000
+ValueError: Sum of input lengths does not equal the length of the input dataset!</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>train_dataset, val_dataset, _ = ...</code></td><td>길이가 3개라 돌려받는 것도 3개. 안 쓰는 몫은 <code>_</code>(버리는 이름)에 받아요</td></tr>
+  <tr><td><code>[50000, 5000]</code></td><td>합 55,000 ≠ 60,000이라 <a class="w" href="words.html#w14" data-w="14">에러</a>예요(torch 2.14 확인)</td></tr>
+</table></div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>① 합 = 전체 수인지 먼저 더해 봐요. ② 돌려받는 개수 = 길이 리스트 <a class="w" href="words.html#w39" data-w="39">원소 수</a>. ③ <a class="w" href="words.html#w17" data-w="17">클래스</a> 비율을 맞춰 주는 나누기(stratified)는 아니에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 60,000장에 random_split(dataset, [30000, 30000])은 에러인가요?</summary>
+<p>아니에요. 합이 60,000이라 정상이고 두 덩어리가 나와요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q6. random_split은 뭐예요? ★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c12-07.html">다음 카드 → Q7. logits가 뭐예요? 출력이 왜 (B, 10)이에요? ★★★</a><div class="pn"><a href="c12-05.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c12"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 10~11주차 · Week05 업데이트1117 노트북 · 11/16 녹취(11/9 재설명) · 중간 13·20번</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

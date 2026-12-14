@@ -1,0 +1,4 @@
+[
+{"id":"c11","title":"기말 코드 읽기 다리 (파이썬·PyTorch 최소)","sub":"train_one_epoch·evaluate·best 저장 루프를 읽는 데 필요한 문법만 — return과 None, for x, y, +=, 딕셔너리, > 와 >=, f-string, class·forward, no_grad, shape, argmax","groups":["f_py"],"srcs":"기말분석 4절 최소 문법표 · AtoZ 공식 카드 · Week05 셀 43 · Week06 셀 22 · 11/16·11/30 녹취"},
+{"id":"c12","title":"Week05 후반 — 분류 학습과 검증 (11/9 결석 주)","sub":"FashionMNIST·ToTensor, batch 수 157·79·16, random_split, logits와 CrossEntropyLoss, accuracy, 가중 평균 loss, train_one_epoch vs evaluate","groups":["f_w05"],"srcs":"10~11주차 · Week05 업데이트1117 노트북 · 11/16 녹취(11/9 재설명) · 중간 13·20번"}
+]

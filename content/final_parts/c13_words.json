@@ -1,0 +1,10 @@
+[
+{"term": "체크포인트", "aka": ["checkpoint", "best.pt"], "en": "Checkpoint", "easy": "학습 도중 어느 순간의 가중치를 파일로 저장해 둔 것이에요. 게임의 저장 지점처럼 나중에 그 상태로 돌아올 수 있어요. 6주차는 val 정확도 최고일 때만 best.pt에 덮어써요."},
+{"term": "state_dict", "aka": ["상태 사전", "model.state_dict()"], "en": "State dict", "easy": "모델의 가중치와 bias를 이름별로 담은 사전(dict)이에요. 예를 들어 fc1.weight, fc1.bias처럼요. 숫자만 있고 모델 구조(층 순서, forward)는 없어요."},
+{"term": "load_state_dict", "aka": ["가중치 불러오기"], "en": "load_state_dict", "easy": "저장해 둔 state_dict의 숫자를 모델에 덮어씌우는 함수예요. 같은 클래스로 만든 모델(껍데기)에만 맞게 들어가고, 이름이나 모양이 다르면 RuntimeError가 나요."},
+{"term": "torch.save / torch.load", "aka": ["torch.save", "torch.load", "저장", "불러오기"], "en": "torch.save / torch.load", "easy": "torch.save(model.state_dict(), 경로)는 가중치를 파일로 저장하고, torch.load(경로)는 파일에서 다시 읽어요. 수업에서는 weights_only=True로 읽어요."},
+{"term": "best epoch", "aka": ["최적 epoch", "best_epoch"], "en": "Best epoch", "easy": "validation 정확도가 가장 높았던 epoch이에요. 로그에서 '← best 저장'이 마지막으로 붙은 줄이에요. MLP는 15, 실습1 Linear는 24예요."},
+{"term": "정확도", "aka": ["accuracy", "acc"], "en": "Accuracy", "easy": "맞힌 개수를 전체 개수로 나눈 값이에요. 정답이 한쪽으로 치우친 데이터(990 대 10)에서는 다 한쪽으로 찍어도 99%가 나와 믿기 어려워요."},
+{"term": "random_split", "aka": ["데이터 나누기"], "en": "random_split", "easy": "데이터셋을 무작위로 섞어 정해 준 크기대로 나누는 함수예요. 크기의 합이 원본 개수와 같아야 해요. 수업은 60,000장을 5,000 / 1,000 / 54,000으로 나눴어요."},
+{"term": "named_parameters", "aka": ["named_parameters()"], "en": "named_parameters", "easy": "모델의 파라미터를 (이름, 값) 짝으로 하나씩 꺼내 주는 함수예요. 파라미터가 없는 Flatten과 ReLU는 목록에 나오지 않아요."}
+]

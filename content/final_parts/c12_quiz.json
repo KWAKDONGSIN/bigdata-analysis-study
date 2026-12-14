@@ -1,0 +1,288 @@
+[
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[11/9 수업] 교수님이 11/16 수업에서 요약한 지난 시간(11/9) 내용 '크게 두 가지'는?",
+  "choices": [
+   "Cross Entropy와 validation 데이터셋 분리",
+   "GPU 설정과 .to(device)",
+   "Dataset 클래스와 __getitem__",
+   "state_dict 저장과 test 평가",
+   "CNN과 MaxPool"
+  ],
+  "answer": 0,
+  "explain": "11/16 03:50에 '크로스 엔트로피를 했었고, 밸리데이션 데이터 셋을 나눠서 하는 그거, 두 가지밖에 없어요'라고 했어요. DataLoader와 device는 그 전에, state_dict·test는 Week06에서 했어요.",
+  "src": "11/16 녹취 03:50"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[ToTensor] FashionMNIST에서 transform=transforms.ToTensor()로 sample 하나를 꺼냈을 때 image에 대한 설명으로 옳은 것은?",
+  "choices": [
+   "shape (28, 28), 값 0~255 float32",
+   "shape (1, 28, 28), 값 0~1 float32",
+   "shape (3, 28, 28), 값 0~1 float32",
+   "shape (28, 28, 1), 값 0~255 정수",
+   "shape (64, 1, 28, 28), 값 0~1 float32"
+  ],
+  "answer": 1,
+  "explain": "ToTensor는 (H, W, C)·0~255를 (C, H, W)·0~1 float32로 바꿔요. 흑백이라 채널 1이고, sample 하나라 batch 차원은 없어요.",
+  "src": "Week05 셀 26"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[batch 수] FashionMNIST test 10,000장을 batch_size=64(drop_last=False)로 묶었습니다. 출력은?\n\nds = TensorDataset(torch.zeros(10000, 1), torch.zeros(10000, dtype=torch.long))\nloader = DataLoader(ds, batch_size=64)\nsizes = [len(x) for x, y in loader]\nprint(len(loader), sizes[-1])",
+  "choices": [
+   "157 64",
+   "156 16",
+   "157 16",
+   "156 64",
+   "158 8"
+  ],
+  "answer": 2,
+  "explain": "10,000 = 64×156 + 16. 나머지 16장도 한 batch가 되어 157개, 마지막 batch는 16장이에요. 공식은 올림(N÷B).",
+  "src": "Week05 셀 43 · 공식 카드"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[drop_last] Week06 train 5,000장을 drop_last=True로 묶었습니다. 출력은?\n\nds = TensorDataset(torch.zeros(5000, 1), torch.zeros(5000, dtype=torch.long))\nloader = DataLoader(ds, batch_size=64, shuffle=True, drop_last=True)\nprint(len(loader), 5000 - len(loader) * 64)",
+  "choices": [
+   "79 0",
+   "78 0",
+   "79 8",
+   "78 56",
+   "78 8"
+  ],
+  "answer": 4,
+  "explain": "64×78 = 4,992, 나머지 8. drop_last=True면 모자란 마지막 8장을 버려 78개예요. False였다면 79개(마지막 8장)예요.",
+  "src": "Week06 셀 10 · AtoZ C 2-4"
+ },
+ {
+  "ch": "f_w05",
+  "type": "short",
+  "q": "[batch 수] Week06 validation 1,000장을 DataLoader(val_dataset, batch_size=64, shuffle=False)로 묶었습니다. len(val_loader)는? (숫자만)",
+  "answer": "16",
+  "explain": "64×15 = 960, 나머지 40. drop_last=False(기본)라 40장도 한 batch가 되어 15 + 1 = 16이에요.",
+  "src": "Week06 셀 10"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[출력 예측] 출력은?\n\nds = TensorDataset(torch.zeros(1000, 1, 28, 28), torch.zeros(1000, dtype=torch.long))\na = DataLoader(ds, batch_size=64, shuffle=True)\nb = DataLoader(ds, batch_size=64, shuffle=True, drop_last=True)\nsizes = [len(x) for x, y in a]\nprint(len(a), sizes[-1], len(b))",
+  "choices": [
+   "15 40 15",
+   "16 40 16",
+   "16 64 15",
+   "15 64 16",
+   "16 40 15"
+  ],
+  "answer": 4,
+  "explain": "1,000 = 64×15 + 40. False면 16개(마지막 40장), True면 마지막 40장을 버려 15개예요. shuffle은 개수와 크기를 안 바꿔요.",
+  "src": "AtoZ C 5-3 출력 1"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[shuffle 함정] 출력은?\n\nds = TensorDataset(torch.arange(10.))\nloader = DataLoader(ds, batch_size=4, shuffle=True)\nprint([len(t[0]) for t in loader])",
+  "choices": [
+   "실행할 때마다 다르다",
+   "[4, 4, 4]",
+   "[2, 4, 4]",
+   "[4, 4, 2]",
+   "[4, 4]"
+  ],
+  "answer": 3,
+  "explain": "shuffle은 어떤 sample이 들어가는지만 바꾸고 크기 목록은 그대로예요. 10 = 4×2 + 2라서 항상 [4, 4, 2]예요(중간 20번 오답 ② '섞으면 다르게 나올 수 있다'가 이 함정).",
+  "src": "중간 13·20번 · Week05 셀 14"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[random_split] 60,000장짜리 dataset에서 에러가 나는 코드는?",
+  "choices": [
+   "random_split(dataset, [5000, 1000, 54000])",
+   "random_split(dataset, [30000, 30000], generator=torch.Generator().manual_seed(42))",
+   "random_split(dataset, [50000, 5000])",
+   "random_split(dataset, [10000, 2000, 48000])",
+   "random_split(dataset, [50000, 10000])"
+  ],
+  "answer": 2,
+  "explain": "길이 합이 전체 수와 같아야 해요. 50,000 + 5,000 = 55,000이라 ValueError가 나요. 나머지는 모두 합이 60,000이에요.",
+  "src": "Week05 셀 40·43 · Week06 셀 6"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[random_split 반환] 출력은?\n\nds = TensorDataset(torch.zeros(60000, 1))\nparts = random_split(ds, [10000, 2000, 48000], generator=torch.Generator().manual_seed(42))\nprint(len(parts), len(parts[1]))",
+  "choices": [
+   "3 10000",
+   "60000 2000",
+   "2 2000",
+   "3 48000",
+   "3 2000"
+  ],
+  "answer": 4,
+  "explain": "길이 리스트 원소가 3개라 3덩어리가 나와요. 1번 덩어리(두 번째)는 2,000장이에요. 노트북은 세 번째를 _로 받아 버려요.",
+  "src": "Week05 셀 43"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[logits shape] 출력은?\n\nmodel = nn.Sequential(nn.Flatten(), nn.Linear(784, 10))\nx = torch.zeros(32, 1, 28, 28)\nprint(tuple(model(x).shape))",
+  "choices": [
+   "(10,)",
+   "(32, 10)",
+   "(32,)",
+   "(1, 10)",
+   "(32, 784)"
+  ],
+  "answer": 1,
+  "explain": "Flatten으로 (32, 784), Linear(784, 10)으로 (32, 10)이에요. 분류 모델은 사진 한 장마다 클래스 수만큼 점수를 내요(교수 '배치의 사이즈로 생각하면 안 돼요').",
+  "src": "Week05 셀 34 · 11/16 10:38"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[CrossEntropyLoss 입력] batch 64, 클래스 10일 때 nn.CrossEntropyLoss()에 대한 설명으로 옳은 것은?",
+  "choices": [
+   "모델 마지막에 softmax를 넣은 확률을 넣어야 정확하다",
+   "정답은 (64, 10) 원-핫 float 텐서로 넣는다",
+   "첫째 인자는 (64, 10) logits, 둘째 인자는 (64,) int64 클래스 번호다",
+   "정답 번호와 예측 번호의 차이를 제곱해 평균한다",
+   "기본 출력은 sample별 loss 64개가 담긴 (64,) 텐서다"
+  ],
+  "answer": 2,
+  "explain": "logits (B, C)와 정답 (B,) long을 넣어요. softmax는 안에서 해 주니 넣지 않고, 결과는 평균 숫자 하나예요. 차이를 제곱하는 건 MSE 설명이고 클래스 번호엔 거리 개념이 없어요.",
+  "src": "Week05 셀 34·48 · 11/16 24:42"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[Cross Entropy 의미] 정답이 2번 칸입니다. 모델 A의 확률은 [0.1, 0.1, 0.7, 0.1], 모델 B는 [0.2, 0.25, 0.5, 0.05]입니다. 옳은 것은?",
+  "choices": [
+   "Cross Entropy는 모든 칸의 확률을 더해서 계산한다",
+   "둘 다 맞혔으므로 accuracy는 같고, loss는 A(약 0.357)가 B(약 0.693)보다 작다",
+   "B의 loss가 더 작다",
+   "accuracy도 loss도 A와 B가 같다",
+   "A만 맞혔다"
+  ],
+  "answer": 1,
+  "explain": "둘 다 가장 큰 칸이 2번이라 예측은 정답이에요. loss는 −ln(정답 칸 확률)이라 A는 −ln 0.7 = 0.3567, B는 −ln 0.5 = 0.6931. 불안하게 맞힌 B에 loss를 더 줘요.",
+  "src": "11/16 녹취 08:20~17:42"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[softmax 함정] 출력은?\n\nlogits = torch.tensor([[2.0, 1.0, 0.1],\n                       [0.5, 2.5, 0.0]])\ny = torch.tensor([0, 1])\ncriterion = nn.CrossEntropyLoss()\na = criterion(logits, y).item()\nb = criterion(logits.softmax(dim=1), y).item()\nprint(round(a, 4), round(b, 4))",
+  "choices": [
+   "0.3069 0.738",
+   "0.4170 0.1967",
+   "0.738 0.3069",
+   "0.3069 RuntimeError",
+   "0.3069 0.3069"
+  ],
+  "answer": 0,
+  "explain": "softmax를 먼저 하고 넣으면 안에서 한 번 더 softmax가 되어 에러 없이 틀린 값(0.738)이 나와요. 에러가 안 나서 더 위험해요. 0.4170, 0.1967은 sample별 loss 두 개예요.",
+  "src": "AtoZ C 2-8 계산 연습 2"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[accuracy] 출력은?\n\nlogits = torch.tensor([[2.0, 0.5, 0.1],\n                       [0.2, 0.3, 1.5],\n                       [0.9, 1.0, 0.2],\n                       [0.1, 0.2, 0.3],\n                       [1.0, 0.1, 0.0]])\ny = torch.tensor([0, 2, 0, 2, 0])\ncorrect = (logits.argmax(dim=1) == y).sum().item()\nprint(correct, correct / len(y))",
+  "choices": [
+   "5 1.0",
+   "4 0.8",
+   "tensor(4) 0.8",
+   "3 0.6",
+   "4 0.75"
+  ],
+  "answer": 1,
+  "explain": "행마다 가장 큰 칸은 0, 2, 1, 2, 0번이에요. 정답 [0, 2, 0, 2, 0]과 비교하면 세 번째만 틀려 4개, 4 ÷ 5 = 0.8. .item()으로 꺼내서 tensor가 아닌 숫자 4가 찍혀요.",
+  "src": "Week05 셀 40·43"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[가중 평균 loss] 출력은?\n\ntotal_loss, total_samples = 0.0, 0\nfor loss_value, n in [(0.6, 64), (0.6, 64), (1.2, 8)]:\n    total_loss += loss_value * n\n    total_samples += n\nprint(round(total_loss / total_samples, 4))",
+  "choices": [
+   "0.6353",
+   "0.8",
+   "0.6667",
+   "0.6",
+   "2.4"
+  ],
+  "answer": 0,
+  "explain": "(0.6×64 + 0.6×64 + 1.2×8) ÷ 136 = 86.4 ÷ 136 = 0.6353. 0.8은 batch 평균 셋을 그냥 평균한 값이에요. 작은 마지막 batch가 과하게 반영되지 않게 sample 수로 가중해요.",
+  "src": "11/16 30:24 · Week05 셀 43"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[evaluate] evaluate() 함수에 들어 있지 않은 것을 모두 고른 것은?\n\n가. model.eval()\n나. optimizer.zero_grad()\n다. loss = criterion(logits, y)\n라. loss.backward()\n마. optimizer.step()",
+  "choices": [
+   "나, 라, 마",
+   "가, 다",
+   "나, 라",
+   "가, 나, 라, 마",
+   "다, 라, 마"
+  ],
+  "answer": 0,
+  "explain": "evaluate에도 model.eval()과 loss 계산은 있어요(validation loss를 기록해야 해서). 없는 건 가중치를 고치는 세 줄 zero_grad·backward·step이에요.",
+  "src": "11/16 33:48 · Week05 셀 43"
+ },
+ {
+  "ch": "f_w05",
+  "type": "ox",
+  "q": "[eval vs no_grad] model.eval()만 호출해도 forward에서 기울기 기록이 꺼지므로 torch.no_grad()는 쓰지 않아도 같다.",
+  "answer": false,
+  "explain": "eval()은 Dropout·BatchNorm 같은 층의 모드만 바꿔요. eval만 하면 출력의 requires_grad가 여전히 True이고, no_grad 블록 안에서만 False가 돼요(torch로 확인). 그래서 evaluate에는 둘 다 써요.",
+  "src": "Week05 셀 43 주석 · 11/16 33:48"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[코드 빈칸] evaluate 함수의 빈칸 (A)(B)에 들어갈 것은?\n\ndef evaluate(model, data_loader, criterion, device):\n    model.__(A)__()\n    ...\n    with __(B)__:\n        for x, y in data_loader:\n            ...",
+  "choices": [
+   "(A) eval (B) optimizer.zero_grad()",
+   "(A) eval (B) torch.no_grad()",
+   "(A) eval (B) torch.enable_grad()",
+   "(A) train (B) torch.no_grad()",
+   "(A) zero_grad (B) torch.no_grad()"
+  ],
+  "answer": 1,
+  "explain": "평가 함수는 맨 위에서 평가 모드(model.eval())로 바꾸고, with torch.no_grad(): 블록 안에서 기울기 기록을 끈 채 돌아요. 그래서 for 문이 한 칸 더 들여쓰기 돼요.",
+  "src": "Week05 셀 43 · 11/16 35:08"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[accuracy 읽기] validation 10,000장으로 1 epoch 평가한 결과 Validation Accuracy 75.44%, Train Accuracy 69.76%가 나왔습니다. 옳은 것은?",
+  "choices": [
+   "validation 데이터로도 가중치를 업데이트했기 때문이다",
+   "validation에서 7,544장을 맞혔고, train 지표는 epoch 도중 업데이트 전 batch마다 잰 값을 모은 것이라 더 낮을 수 있다",
+   "10개 클래스를 찍으면 약 50%가 나오므로 75.44%는 낮은 편이다",
+   "validation이 train보다 높으니 코드에 버그가 있다",
+   "train 지표는 epoch이 끝난 모델로 다시 잰 값이다"
+  ],
+  "answer": 1,
+  "explain": "교수님 '75.44의 의미를 여러분은 알아야 돼요'. 10,000 × 0.7544 = 7,544장이에요. train은 초반 batch의 오답이 섞인 누적값이고 validation은 epoch을 마친 모델로 재요. 찍으면 약 10%예요.",
+  "src": "Week05 셀 40 · 11/16 34:56"
+ },
+ {
+  "ch": "f_w05",
+  "type": "mc",
+  "q": "[shuffle 설정] train loader는 shuffle=True, validation loader는 shuffle=False로 두는 이유로 가장 알맞은 것은?",
+  "choices": [
+   "validation을 섞으면 sample 일부가 빠지기 때문이다",
+   "train은 매 epoch batch 구성을 바꿔 순서의 영향을 줄이고, validation은 가중치가 고정이라 섞어도 결과가 같기 때문이다",
+   "shuffle=False면 batch 크기가 자동으로 맞춰지기 때문이다",
+   "shuffle=True면 마지막 작은 batch가 사라지기 때문이다",
+   "validation을 섞으면 loss 값이 달라지기 때문이다"
+  ],
+  "answer": 1,
+  "explain": "11/16 수업 설명 그대로예요. validation은 loss만 계산하고 가중치를 안 고치니 순서가 결과에 영향을 주지 않아요. shuffle은 drop_last와 상관없어요.",
+  "src": "11/16 녹취 18:06~"
+ }
+]

@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q7. 값을 끄는데 왜 과적합(overfitting)이 줄어요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k5"><a href="index.html#c15">← 보드</a><span>BatchNorm·Dropout·CIFAR10·과제2 · 7/15</span></div><h1>Q7. 값을 끄는데 왜 과적합(overfitting)이 줄어요?</h1>
+<p><b>답.</b> 0이 된 값에 연결된 다음 <a class="w" href="words.html#w67" data-w="67">Linear</a>의 <a class="w" href="words.html#w68" data-w="68">weight</a>는 그 <a class="w" href="words.html#w108" data-w="108">step</a>에서 <a class="w" href="words.html#w83" data-w="83">gradient</a>(기울기)가 0이라 업데이트되지 않아요. 매번 다른 일부만 <a class="w" href="words.html#w135" data-w="135">학습</a>되니 특정 값 하나에만 기대지 못하게 돼요.</p>
+<p>중요한 점은 <b>꺼지는 것이 weight가 아니라 값(activation)</b>이라는 거예요. Linear의 weight 자체는 그대로 있고, 꺼진 입력과 곱해지는 weight만 이번에 쉬어요.</p>
+<p>직접 확인해 봤어요. 값 6개 중 첫째·여섯째가 0이 되자, Linear(6, 3) weight의 gradient는 첫째·여섯째 열만 0이었어요. <a class="w" href="words.html#w69" data-w="69">bias</a>의 gradient는 그대로 1이었어요.</p>
+<div class="code">h = [0.0, 2.0, 2.0, 2.0, 2.0, 0.0]          # Dropout(0.5) 뒤. 남은 값은 1 × 2 = 2
+weight.grad 각 행 = [0.0, 2.0, 2.0, 2.0, 2.0, 0.0]   # 꺼진 자리 열만 0</div>
+<p>그래서 <a class="w" href="words.html#w179" data-w="179">Dropout</a>은 train과 val의 차이(<a class="w" href="words.html#w183" data-w="183">gap</a>)가 클 때, 즉 <a class="w" href="words.html#w131" data-w="131">과적합</a>일 때 쓰는 처방이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>시험 공부를 늘 같은 친구 노트 하나로만 하면 그 노트에 없는 문제에 약해요. 노트를 무작위로 하나씩 치워 가며 공부하면 여러 자료를 고루 익히게 돼요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"Dropout은 weight를 0으로 만든다"는 틀린 보기예요. 0이 되는 건 <b>넘어오는 값</b>이고, 그 값과 연결된 weight만 그 step의 gradient가 0이에요. 목적을 묻는 문제는 "과적합 감소"를 고르세요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — Dropout 뒤 Linear에서 꺼진 값과 연결된 weight는 그 step에 어떻게 되나요?</summary>
+<p>gradient가 0이라 w − <a class="w" href="words.html#w97" data-w="97">lr</a> × 0 = w, 그대로 남아요. 다음 step에서 다른 값이 꺼지면 그때는 학습될 수 있어요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q7. 값을 끄는데 왜 과적합(overfitting)이 줄어요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c15-08.html">다음 카드 → Q8. model.train()과 model.eval()은 정확히 무엇을 바꿔요?</a><div class="pn"><a href="c15-06.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c15"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북 · 12/7 녹취 · 과제2 교수 풀이 · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

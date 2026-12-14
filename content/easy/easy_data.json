@@ -1347,6 +1347,618 @@
    ],
    "en": "Convergence",
    "easy": "학습을 거듭하면서 loss가 더는 줄지 않을 만큼 작은 값에 가까워지는 거예요. w가 정답 2에 가까워지는 모습이에요."
+  },
+  {
+   "term": "튜플",
+   "aka": [
+    "tuple"
+   ],
+   "en": "Tuple",
+   "easy": "값 여러 개를 소괄호로 묶은 거예요. return a, b처럼 쉼표로 이어 돌려주면 튜플이 돼요. 값 하나짜리는 (3,)처럼 쉼표를 붙여요.",
+   "final": true
+  },
+  {
+   "term": "튜플 풀기",
+   "aka": [
+    "unpacking",
+    "언패킹"
+   ],
+   "en": "Tuple unpacking",
+   "easy": "튜플 하나를 변수 여러 개로 한 번에 나눠 받는 거예요. x, y = dataset[0], for x, y in loader, a, b = train_one_epoch(...)가 모두 이 모양이에요.",
+   "final": true
+  },
+  {
+   "term": "딕셔너리",
+   "aka": [
+    "dict",
+    "사전"
+   ],
+   "en": "Dictionary",
+   "easy": "이름표(키)와 값을 짝으로 담은 상자예요. 번호 대신 이름표로 꺼내요. history[\"val_accuracy\"]는 val_accuracy 이름표가 붙은 리스트를 꺼내요.",
+   "final": true
+  },
+  {
+   "term": "None",
+   "aka": [
+    "없음"
+   ],
+   "en": "None",
+   "easy": "'아무것도 없음'을 뜻하는 값이에요. return이 없는 함수는 None을 돌려줘서, a, b = 함수()로 받으면 에러가 나요.",
+   "final": true
+  },
+  {
+   "term": "+= (누적 더하기)",
+   "aka": [
+    "+=",
+    "복합 대입"
+   ],
+   "en": "Augmented assignment",
+   "easy": "a += b는 a = a + b를 줄여 쓴 거예요. total_loss += loss.item() * n처럼 0에서 시작한 장부에 batch마다 값을 쌓을 때 써요.",
+   "final": true
+  },
+  {
+   "term": "한 줄 if",
+   "aka": [
+    "조건 표현식",
+    "삼항 연산"
+   ],
+   "en": "Conditional expression",
+   "easy": "값1 if 조건 else 값2 모양이에요. 조건이 참이면 값1, 거짓이면 값2를 골라요. mark = \" ← best 저장\" if improved else \"\"가 예예요.",
+   "final": true
+  },
+  {
+   "term": "> 와 >=",
+   "aka": [
+    "비교 연산자",
+    "초과",
+    "이상"
+   ],
+   "en": "Comparison operators",
+   "easy": ">는 '크다'라서 같으면 False, >=는 '크거나 같다'라서 같아도 True예요. best 저장은 >를 써서 동점이면 먼저 기록한 epoch이 남아요.",
+   "final": true
+  },
+  {
+   "term": "with 문",
+   "aka": [
+    "with",
+    "with 블록"
+   ],
+   "en": "with statement",
+   "easy": "들여쓴 블록 안에서만 특별한 설정을 켜고 블록이 끝나면 되돌리는 문법이에요. with torch.no_grad():가 대표 예예요.",
+   "final": true
+  },
+  {
+   "term": "포맷 지정자",
+   "aka": [
+    ":.2%",
+    ":.4f",
+    ":2d",
+    "형식 지정"
+   ],
+   "en": "Format specifier",
+   "easy": "f-string 중괄호 안 콜론 뒤에 붙여 찍는 모양을 정해요. :.2%는 0.828을 82.80%로, :.4f는 소수 넷째 자리까지, :2d는 정수를 2칸 너비로 찍어요. 값 자체는 안 바뀌어요.",
+   "final": true
+  },
+  {
+   "term": "FashionMNIST",
+   "aka": [
+    "패션 MNIST"
+   ],
+   "en": "Fashion-MNIST",
+   "easy": "28×28 흑백 옷 사진 데이터예요. 클래스 10개(티셔츠, 바지, … 앵클부츠), train 60,000장, test 10,000장이에요. 받자마자 Dataset이라 바로 DataLoader에 넣어요.",
+   "final": true
+  },
+  {
+   "term": "ToTensor",
+   "aka": [
+    "transforms.ToTensor()"
+   ],
+   "en": "ToTensor",
+   "easy": "사진을 텐서로 바꾸는 변환이에요. (세로, 가로, 채널)·0~255를 (채널, 세로, 가로)·0~1 float32로 바꿔요. 흑백 28×28이면 (1, 28, 28)이에요.",
+   "final": true
+  },
+  {
+   "term": "random_split",
+   "aka": [
+    "랜덤 분할"
+   ],
+   "en": "random_split",
+   "easy": "Dataset을 겹치지 않게 정해진 개수로 나누는 함수예요. 길이 합이 전체 수와 같아야 하고, 돌려받는 덩어리 수는 길이 리스트 원소 수와 같아요.",
+   "final": true
+  },
+  {
+   "term": "logits",
+   "aka": [
+    "로짓",
+    "클래스 점수"
+   ],
+   "en": "Logits",
+   "easy": "확률로 바꾸기 전의 클래스별 점수예요. 음수일 수도 있고 합이 1도 아니에요. 분류 모델 출력은 (batch 크기, 클래스 수)예요.",
+   "final": true
+  },
+  {
+   "term": "softmax",
+   "aka": [
+    "소프트맥스"
+   ],
+   "en": "Softmax",
+   "easy": "점수(logits)를 양수이고 합이 1인 확률로 바꾸는 계산이에요. 크기 순서는 안 바뀌어요. CrossEntropyLoss가 안에서 해 주니 모델에 따로 넣지 않아요.",
+   "final": true
+  },
+  {
+   "term": "argmax",
+   "aka": [
+    "argmax(dim=1)"
+   ],
+   "en": "Argmax",
+   "easy": "가장 큰 값의 '위치(번호)'를 돌려줘요. logits.argmax(dim=1)은 행(사진)마다 가장 높은 점수의 클래스 번호를 골라 (B, C)를 (B,)로 만들어요.",
+   "final": true
+  },
+  {
+   "term": "정확도",
+   "aka": [
+    "accuracy",
+    "어큐러시"
+   ],
+   "en": "Accuracy",
+   "easy": "맞힌 수 ÷ 전체 수예요. (predictions == y).sum().item()으로 맞힌 수를 세요. 75.44%면 10,000장 중 7,544장을 맞혔다는 뜻이고, 10클래스를 찍으면 약 10%예요.",
+   "final": true
+  },
+  {
+   "term": "sample 수 가중 평균",
+   "aka": [
+    "가중 평균 loss",
+    "loss.item() * n"
+   ],
+   "en": "Sample-weighted average",
+   "easy": "batch 평균 loss에 그 batch의 sample 수를 곱해 합을 만든 뒤 전체 sample 수로 나누는 평균이에요. 마지막 batch가 작아도 공정한 epoch 평균이 나와요.",
+   "final": true
+  },
+  {
+   "term": "train_one_epoch",
+   "aka": [
+    "학습 함수"
+   ],
+   "en": "train_one_epoch",
+   "easy": "한 epoch 학습을 묶은 함수예요. model.train() 후 batch마다 zero_grad → forward → loss → backward → step을 하고 (평균 loss, accuracy)를 돌려줘요. 교수님이 '그냥 외우세요'라고 했어요.",
+   "final": true
+  },
+  {
+   "term": "evaluate",
+   "aka": [
+    "평가 함수"
+   ],
+   "en": "evaluate",
+   "easy": "평가를 묶은 함수예요. optimizer가 없고 zero_grad·backward·step 세 줄이 없어요. 대신 model.eval()과 with torch.no_grad():가 있어요. 가중치는 안 바뀌어요.",
+   "final": true
+  },
+  {
+   "term": "체크포인트",
+   "aka": [
+    "checkpoint",
+    "best.pt"
+   ],
+   "en": "Checkpoint",
+   "easy": "학습 도중 어느 순간의 가중치를 파일로 저장해 둔 것이에요. 게임의 저장 지점처럼 나중에 그 상태로 돌아올 수 있어요. 6주차는 val 정확도 최고일 때만 best.pt에 덮어써요.",
+   "final": true
+  },
+  {
+   "term": "state_dict",
+   "aka": [
+    "상태 사전",
+    "model.state_dict()"
+   ],
+   "en": "State dict",
+   "easy": "모델의 가중치와 bias를 이름별로 담은 사전(dict)이에요. 예를 들어 fc1.weight, fc1.bias처럼요. 숫자만 있고 모델 구조(층 순서, forward)는 없어요.",
+   "final": true
+  },
+  {
+   "term": "load_state_dict",
+   "aka": [
+    "가중치 불러오기"
+   ],
+   "en": "load_state_dict",
+   "easy": "저장해 둔 state_dict의 숫자를 모델에 덮어씌우는 함수예요. 같은 클래스로 만든 모델(껍데기)에만 맞게 들어가고, 이름이나 모양이 다르면 RuntimeError가 나요.",
+   "final": true
+  },
+  {
+   "term": "torch.save / torch.load",
+   "aka": [
+    "torch.save",
+    "torch.load",
+    "저장",
+    "불러오기"
+   ],
+   "en": "torch.save / torch.load",
+   "easy": "torch.save(model.state_dict(), 경로)는 가중치를 파일로 저장하고, torch.load(경로)는 파일에서 다시 읽어요. 수업에서는 weights_only=True로 읽어요.",
+   "final": true
+  },
+  {
+   "term": "best epoch",
+   "aka": [
+    "최적 epoch",
+    "best_epoch"
+   ],
+   "en": "Best epoch",
+   "easy": "validation 정확도가 가장 높았던 epoch이에요. 로그에서 '← best 저장'이 마지막으로 붙은 줄이에요. MLP는 15, 실습1 Linear는 24예요.",
+   "final": true
+  },
+  {
+   "term": "named_parameters",
+   "aka": [
+    "named_parameters()"
+   ],
+   "en": "named_parameters",
+   "easy": "모델의 파라미터를 (이름, 값) 짝으로 하나씩 꺼내 주는 함수예요. 파라미터가 없는 Flatten과 ReLU는 목록에 나오지 않아요.",
+   "final": true
+  },
+  {
+   "term": "CNN",
+   "aka": [
+    "합성곱 신경망",
+    "Convolutional Neural Network"
+   ],
+   "en": "Convolutional Neural Network",
+   "easy": "이미지를 한 줄로 펴지 않고 (B, C, H, W) 모양 그대로 두고, 작은 kernel을 밀면서 이웃 픽셀끼리 계산해 무늬를 찾는 신경망이에요.",
+   "final": true
+  },
+  {
+   "term": "합성곱",
+   "aka": [
+    "convolution",
+    "컨볼루션"
+   ],
+   "en": "Convolution",
+   "easy": "kernel을 입력 위에 겹쳐 놓고 같은 자리끼리 곱해 모두 더하는 계산이에요. 그 합이 출력 한 칸이고, 한 칸씩 옮기며 반복해요.",
+   "final": true
+  },
+  {
+   "term": "kernel",
+   "aka": [
+    "커널",
+    "필터",
+    "filter"
+   ],
+   "en": "Kernel",
+   "easy": "합성곱에서 입력 위를 미는 작은 숫자 판(예: 3×3)이에요. 값은 사람이 정하지 않고 학습으로 바뀌어요. 입력 채널이 여러 개면 kernel 하나가 직육면체(C_in×K×K)예요.",
+   "final": true
+  },
+  {
+   "term": "feature map",
+   "aka": [
+    "특징 맵",
+    "피처 맵"
+   ],
+   "en": "Feature map",
+   "easy": "kernel 하나를 입력 전체에 적용해서 나온 결과 한 장이에요. kernel이 C_out개면 feature map도 C_out장이에요. kernel과 헷갈리면 안 돼요.",
+   "final": true
+  },
+  {
+   "term": "stride",
+   "aka": [
+    "스트라이드",
+    "보폭"
+   ],
+   "en": "Stride",
+   "easy": "kernel을 한 번에 몇 칸씩 옮길지예요. 기본값은 1이고, 2면 출력 크기가 대략 절반이 돼요.",
+   "final": true
+  },
+  {
+   "term": "padding",
+   "aka": [
+    "패딩"
+   ],
+   "en": "Padding",
+   "easy": "입력 가장자리에 0을 두르는 줄 수예요. 양쪽에 두르니까 공식에 2P로 들어가요. stride 1일 때 K=3이면 P=1, K=5면 P=2로 크기가 유지돼요.",
+   "final": true
+  },
+  {
+   "term": "nn.Conv2d",
+   "aka": [
+    "Conv2d",
+    "합성곱 층"
+   ],
+   "en": "nn.Conv2d",
+   "easy": "합성곱 층이에요. nn.Conv2d(in_channels, out_channels, kernel_size, stride=1, padding=0). weight는 (C_out, C_in, K, K), 파라미터는 C_out·C_in·K·K + C_out개예요.",
+   "final": true
+  },
+  {
+   "term": "MaxPool2d",
+   "aka": [
+    "맥스풀링",
+    "max pooling",
+    "nn.MaxPool2d"
+   ],
+   "en": "Max pooling",
+   "easy": "정해진 칸(2×2)마다 가장 큰 값 하나만 남기는 층이에요. MaxPool2d(2)는 가로세로를 절반으로 줄이고 채널 수는 그대로이며 파라미터는 0개예요.",
+   "final": true
+  },
+  {
+   "term": "채널",
+   "aka": [
+    "channel",
+    "C"
+   ],
+   "en": "Channel",
+   "easy": "이미지나 feature map이 몇 장 겹쳐 있는지예요. 흑백은 1, 컬러(RGB)는 3이고, Conv 층을 지나면 out_channels 수가 돼요.",
+   "final": true
+  },
+  {
+   "term": "가중치 공유",
+   "aka": [
+    "weight sharing"
+   ],
+   "en": "Weight sharing",
+   "easy": "같은 kernel을 이미지의 모든 위치에 똑같이 쓰는 것이에요. 그래서 Conv 층의 파라미터 수는 이미지 크기와 상관없어요.",
+   "final": true
+  },
+  {
+   "term": "BatchNorm2d",
+   "aka": [
+    "배치 정규화",
+    "BN",
+    "Batch Normalization"
+   ],
+   "en": "Batch Normalization 2d",
+   "easy": "Conv 뒤에서 채널마다 batch 안의 값을 평균 0, 표준편차 1로 맞춘 뒤 γ를 곱하고 β를 더하는 층이에요. shape은 그대로고 파라미터는 2 × 채널 수예요.",
+   "final": true
+  },
+  {
+   "term": "num_features",
+   "aka": [
+    "BatchNorm2d 인자"
+   ],
+   "en": "Number of features",
+   "easy": "BatchNorm2d 괄호 안 숫자예요. 바로 앞 Conv2d의 out_channels와 같아야 해요. 다르면 running_mean 개수 에러가 나요.",
+   "final": true
+  },
+  {
+   "term": "γ·β",
+   "aka": [
+    "감마",
+    "베타",
+    "gamma",
+    "beta",
+    "bn.weight",
+    "bn.bias"
+   ],
+   "en": "Scale and shift",
+   "easy": "BatchNorm이 정규화한 값에 곱하는 γ와 더하는 β예요. 채널마다 하나씩 있고 학습돼요. torch 이름은 weight, bias예요.",
+   "final": true
+  },
+  {
+   "term": "running_mean·running_var",
+   "aka": [
+    "누적 평균",
+    "누적 분산",
+    "running 통계"
+   ],
+   "en": "Running mean / variance",
+   "easy": "학습 중 batch가 지날 때마다 0.9 × 이전 + 0.1 × 이번 batch로 조금씩 갱신해 둔 평균·분산이에요. eval 때 이것으로 정규화해요.",
+   "final": true
+  },
+  {
+   "term": "buffer",
+   "aka": [
+    "버퍼",
+    "buffers()"
+   ],
+   "en": "Buffer",
+   "easy": "모델이 저장하지만 학습 파라미터는 아닌 값이에요. running_mean·running_var가 대표예요. 파라미터 수에는 안 세지만 state_dict에는 들어가요.",
+   "final": true
+  },
+  {
+   "term": "Dropout",
+   "aka": [
+    "드롭아웃",
+    "nn.Dropout"
+   ],
+   "en": "Dropout",
+   "easy": "학습 때 넘어오는 값을 원소마다 확률 p로 0으로 만들고 남은 값을 1/(1−p)배 하는 층이에요. eval에서는 그대로 통과하고 파라미터는 0개예요. 과적합을 줄여요.",
+   "final": true
+  },
+  {
+   "term": "CIFAR10",
+   "aka": [
+    "CIFAR-10",
+    "시파텐"
+   ],
+   "en": "CIFAR-10",
+   "easy": "32×32 컬러 사진 10개 클래스(airplane, automobile, bird, cat, deer, dog, frog, horse, ship, truck) 데이터셋이에요. 한 장이 (3, 32, 32)라 첫 Conv의 in_channels가 3이에요.",
+   "final": true
+  },
+  {
+   "term": "features·classifier",
+   "aka": [
+    "특징 추출부",
+    "분류기"
+   ],
+   "en": "Feature extractor / Classifier",
+   "easy": "모델을 Sequential 두 덩어리로 묶을 때 붙인 이름이에요. features는 Conv 블록들, classifier는 Flatten·Dropout·Linear예요.",
+   "final": true
+  },
+  {
+   "term": "과소적합",
+   "aka": [
+    "underfitting",
+    "언더피팅"
+   ],
+   "en": "Underfitting",
+   "easy": "train과 val이 둘 다 낮고 차이도 작은 상태예요. 모델이 너무 단순하거나 덜 배운 거라 모델 키우기·lr 올리기로 처방해요.",
+   "final": true
+  },
+  {
+   "term": "generalization gap",
+   "aka": [
+    "gap",
+    "일반화 간격"
+   ],
+   "en": "Generalization gap",
+   "easy": "train 성능과 val 성능의 차이예요. 크면 과적합 신호예요. 절대 기준은 없어요.",
+   "final": true
+  },
+  {
+   "term": "ablation",
+   "aka": [
+    "어블레이션",
+    "하나만 바꿔 보기"
+   ],
+   "en": "Ablation",
+   "easy": "나머지는 그대로 두고 한 가지만 바꿔서 무엇이 성능을 바꿨는지 확인하는 실험이에요.",
+   "final": true
+  },
+  {
+   "term": "augmentation",
+   "aka": [
+    "데이터 증강",
+    "data augmentation",
+    "RandomCrop",
+    "RandomHorizontalFlip"
+   ],
+   "en": "Data augmentation",
+   "easy": "학습 사진을 꺼낼 때마다 무작위로 자르거나 뒤집어 넣는 거예요. train에만 쓰고, 저장해 두는 게 아니라 꺼낼 때마다 적용되는 규칙이에요.",
+   "final": true
+  },
+  {
+   "term": "Normalize",
+   "aka": [
+    "transforms.Normalize",
+    "입력 정규화"
+   ],
+   "en": "Normalize",
+   "easy": "입력 사진의 채널마다 (값 − 평균) ÷ 표준편차를 하는 변환이에요. 평균·표준편차는 데이터셋에서 미리 구한 고정값이고 train·val·test 모두에 써요.",
+   "final": true
+  },
+  {
+   "term": "momentum",
+   "aka": [
+    "모멘텀",
+    "관성"
+   ],
+   "en": "Momentum",
+   "easy": "이전 이동 값에 0.9를 곱해 지금 gradient와 더한 방향으로 움직이는 SGD 옵션이에요. optimizer를 만들 때 momentum=0.9로 넣어요. 예시 0.9 × 3 + 1 = 3.7.",
+   "final": true
+  },
+  {
+   "term": "StepLR",
+   "aka": [
+    "scheduler",
+    "learning rate scheduler",
+    "scheduler.step()"
+   ],
+   "en": "Step learning rate scheduler",
+   "easy": "scheduler.step()이 step_size번 불릴 때마다 lr에 gamma를 곱해요. epoch 끝에 1번 불러요. StepLR(opt, 10, 0.1)이면 0.01 → 0.001.",
+   "final": true
+  },
+  {
+   "term": "confusion matrix",
+   "aka": [
+    "혼동 행렬",
+    "오차 행렬"
+   ],
+   "en": "Confusion matrix",
+   "easy": "행이 정답, 열이 예측인 표예요. 대각선이 맞힌 개수이고 class별 정확도는 대각선 ÷ 행 합이에요.",
+   "final": true
+  },
+  {
+   "term": "ResNet",
+   "aka": [
+    "Residual Network",
+    "레즈넷"
+   ],
+   "en": "Residual Network",
+   "easy": "층 사이에 지름길(skip connection)을 단 블록을 쌓은 CNN이에요. 지름길 덕분에 아주 깊게 쌓아도 앞쪽 층까지 학습이 돼요. ResNet18은 18층짜리예요.",
+   "final": true
+  },
+  {
+   "term": "skip connection",
+   "aka": [
+    "shortcut",
+    "지름길 연결",
+    "잔차 연결"
+   ],
+   "en": "Skip connection",
+   "easy": "층을 거친 결과 F(x)에 원래 입력 x를 더해 주는 길이에요(F(x) + x). shape이 같으면 x를 그대로(Identity), 다르면 1×1 Conv로 맞춰서 더해요.",
+   "final": true
+  },
+  {
+   "term": "기울기 소실",
+   "aka": [
+    "vanishing gradient"
+   ],
+   "en": "Vanishing gradient",
+   "easy": "층이 아주 깊으면 앞쪽 층의 gradient가 0에 가깝게 작아지는 현상이에요. 그러면 w − lr × 0이라 앞쪽 weight가 거의 안 바뀌어 학습이 안 돼요.",
+   "final": true
+  },
+  {
+   "term": "BasicBlock",
+   "aka": [
+    "residual block",
+    "잔차 블록"
+   ],
+   "en": "Basic block",
+   "easy": "ResNet의 기본 블록이에요. conv1 → BN → ReLU → conv2 → BN → (+ shortcut) → ReLU 순서예요. shape은 첫 Conv(stride, 채널)에서만 바뀌어요.",
+   "final": true
+  },
+  {
+   "term": "1×1 Conv shortcut",
+   "aka": [
+    "downsample",
+    "1x1 conv"
+   ],
+   "en": "Projection shortcut",
+   "easy": "stride ≠ 1이거나 채널이 바뀔 때 지름길에 넣는 1×1 Conv + BN이에요. x의 채널과 가로세로를 F(x)에 맞춰 더할 수 있게 해요. torchvision에서는 downsample이라는 이름이에요.",
+   "final": true
+  },
+  {
+   "term": "AdaptiveAvgPool2d",
+   "aka": [
+    "adaptive average pooling",
+    "적응형 평균 풀링"
+   ],
+   "en": "Adaptive average pooling",
+   "easy": "AdaptiveAvgPool2d(1)은 채널마다 전체 값의 평균 하나만 남겨 가로세로를 무조건 1×1로 만들어요. 입력 크기가 바뀌어도 fc 입력 크기가 채널 수로 고정돼요. 파라미터는 0개예요.",
+   "final": true
+  },
+  {
+   "term": "pretrained weight",
+   "aka": [
+    "사전학습 가중치",
+    "pretrained",
+    "IMAGENET1K_V1"
+   ],
+   "en": "Pretrained weight",
+   "easy": "큰 데이터(ImageNet)로 이미 학습해 둔 weight예요. models.resnet18(weights=weights)처럼 불러오거나, 모델을 만든 뒤 load_state_dict로 넣어요.",
+   "final": true
+  },
+  {
+   "term": "전이학습",
+   "aka": [
+    "transfer learning"
+   ],
+   "en": "Transfer learning",
+   "easy": "남이 큰 데이터로 학습한 모델을 가져와 마지막 fc만 내 과제에 맞게 바꿔 학습하는 방법이에요. 내 데이터가 적어도 좋은 성능을 낼 수 있어요.",
+   "final": true
+  },
+  {
+   "term": "fine-tuning",
+   "aka": [
+    "미세조정",
+    "전체 학습"
+   ],
+   "en": "Fine-tuning",
+   "easy": "pretrained 값에서 출발해 모든 층을 조금씩 다시 학습하는 방법이에요. 노트북 A 방식으로 val 53.10%, 정확도는 높지만 느려요(97.6초).",
+   "final": true
+  },
+  {
+   "term": "freeze",
+   "aka": [
+    "고정",
+    "얼리기"
+   ],
+   "en": "Freeze",
+   "easy": "requires_grad = False로 층을 얼려 학습 중 안 바뀌게 하는 거예요. 전부 얼린 뒤 fc를 바꿔야 새 fc(5,130개)만 학습돼요. 순서를 거꾸로 하면 0개가 돼요.",
+   "final": true
   }
  ],
  "explain": {},

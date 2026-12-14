@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q3. for x, y in loader:는 무슨 뜻이에요? ★★★ · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k1"><a href="index.html#c11">← 보드</a><span>기말 코드 읽기 다리 (파이썬·PyTorch 최소) · 3/14</span></div><h1>Q3. for x, y in loader:는 무슨 뜻이에요? ★★★</h1>
+<p><b>답.</b> "<a class="w" href="words.html#w122" data-w="122">loader</a>에서 <a class="w" href="words.html#w114" data-w="114">batch</a>를 하나씩 꺼내는데, 꺼낸 batch가 (입력, <a class="w" href="words.html#w101" data-w="101">정답</a>) 짝이니까 x와 y로 나눠 받아라"예요. 반복 횟수는 batch 수 <code>len(loader)</code>예요.</p>
+<p><b><a class="w" href="words.html#w4" data-w="4">for</a></b>는 같은 일을 되풀이하는 명령이에요. <code>for 변수 in 묶음:</code>은 "묶음에서 하나씩 꺼내 <a class="w" href="words.html#w0" data-w="0">변수</a>에 넣고, 들여쓴 줄들을 한 번 실행" 하는 걸 묶음이 바닥날 때까지 반복해요.</p>
+<p>loader가 한 번에 꺼내 주는 것은 <code>(images, labels)</code> 두 개짜리 <a class="w" href="words.html#w139" data-w="139">튜플</a>이에요. 그래서 변수 두 개로 받아요. 이렇게 튜플을 여러 변수로 한 번에 나눠 받는 걸 <b><a class="w" href="words.html#w140" data-w="140">튜플 풀기</a>(unpacking)</b>라고 해요. <code>x0, y0 = dataset[0]</code>, <code>train_loss, train_accuracy = train_one_epoch(...)</code>도 전부 같은 <a class="w" href="words.html#w35" data-w="35">모양</a>이에요.</p>
+<div class="box eg"><span class="t">비유</span>
+<p>택배 상자(batch)를 하나씩 뜯는데, 상자마다 "물건 봉투(x)"와 "송장(y)"이 들어 있어요. 상자를 열 때마다 왼손에 물건, 오른손에 송장을 쥐는 게 <code>for x, y in loader</code>예요. 상자 수만큼 반복해요.</p>
+</div>
+<div class="code">train_loader = DataLoader(train_dataset, batch_size=64, shuffle=True)   # 5,000장
+count = 0
+for x, y in train_loader:
+    count += 1
+print(count, len(train_loader))
+print(tuple(x.shape), tuple(y.shape))</div>
+<div class="code">79 79
+(8, 1, 28, 28) (8,)</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>for x, y in train_loader:</code></td><td>batch를 하나 꺼내 x(이미지 묶음)와 y(정답 묶음)로 나눠 받아요. 79번 돌아요</td></tr>
+  <tr><td><code>count += 1</code></td><td>한 바퀴 돌 때마다 1씩 세요(Q4에서 자세히)</td></tr>
+  <tr><td><code>print(count, len(train_loader))</code></td><td>반복 횟수와 batch 수가 같아요. 79 = 5,000 ÷ 64 올림</td></tr>
+  <tr><td><code>print(x.shape, y.shape)</code></td><td>반복이 끝난 뒤 x, y에는 <b>마지막 batch</b>가 남아 있어요. 5,000 − 64×78 = 8장이에요</td></tr>
+</table></div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요 — 이렇게 고르세요</span>
+<p>"안쪽 for는 batch 수만큼 돈다"(10/19 수업). 반복 횟수를 물으면 <a class="w" href="words.html#w113" data-w="113">sample</a> 수가 아니라 <code>len(loader)</code> = 올림(N ÷ B)을 골라요. 바깥 <a class="w" href="words.html#w116" data-w="116">epoch</a> 반복까지 있으면 총 <a class="w" href="words.html#w117" data-w="117">step 수</a> = epoch 수 × batch 수예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 1,000장, batch_size 64인 val_loader로 for x, y in val_loader를 돌면 몇 번 도나요?</summary>
+<p>16번이에요. 64 × 15 = 960이라 나머지 40장이 한 묶음 더 생겨 15 + 1 = 16이에요(torch 확인).</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q3. for x, y in loader:는 무슨 뜻이에요? ★★★"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c11-04.html">다음 카드 → Q4. +=와 total_loss = 0.0은 왜 있어요? ★★</a><div class="pn"><a href="c11-02.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c11"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 기말분석 4절 최소 문법표 · AtoZ 공식 카드 · Week05 셀 43 · Week06 셀 22 · 11/16·11/30 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

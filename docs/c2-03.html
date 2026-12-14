@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tensor 만들기와 dtype · 빅데이터분석 시험공부</title>
 <meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
-<link rel="stylesheet" href="assets/style.css?v=16d0174b">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
 </head>
 <body>
 <header class="top"><div class="top-in">
 <a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
-<nav class="nav" aria-label="메뉴"><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
 </div></header>
 <main>
 <div class="crumb k3"><a href="index.html#c2">← 보드</a><span>Tensor · 3/11</span></div><h1>Tensor 만들기와 dtype</h1>
@@ -21,9 +21,9 @@
   <tr><td><code>torch.zeros(2, 3)</code></td><td>0으로 가득 찬 2×3</td></tr>
   <tr><td><code>torch.ones(2, 3)</code></td><td>1로 가득 찬 2×3</td></tr>
   <tr><td><code>torch.arange(시작, 끝, 간격)</code></td><td>일정한 간격의 숫자 줄. <b>끝 값은 포함하지 않아요</b>(<a class="w" href="words.html#w5" data-w="5">range</a>와 같은 규칙)</td></tr>
-  <tr><td><code>torch.rand(2, 3)</code></td><td>0 이상 1 미만의 <a class="w" href="words.html#w43" data-w="43">난수</a>(균등분포)</td></tr>
+  <tr><td><code>torch.rand(2, 3)</code></td><td>0 <a class="w" href="words.html#w145" data-w="145">이상</a> 1 미만의 <a class="w" href="words.html#w43" data-w="43">난수</a>(균등분포)</td></tr>
   <tr><td><code>torch.randn(2, 3)</code></td><td>평균 0, 표준편차 1인 정규분포 난수. <a class="w" href="words.html#w68" data-w="68">weight</a> <a class="w" href="words.html#w137" data-w="137">초기화</a>에 자주 써요</td></tr>
-  <tr><td><code>torch.manual_seed(42)</code></td><td>난수를 고정해요. 같은 <a class="w" href="words.html#w44" data-w="44">seed</a>면 같은 난수가 나와요</td></tr>
+  <tr><td><code>torch.manual_seed(42)</code></td><td>난수를 <a class="w" href="words.html#w199" data-w="199">고정</a>해요. 같은 <a class="w" href="words.html#w44" data-w="44">seed</a>면 같은 난수가 나와요</td></tr>
   <tr><td><code>t.item()</code></td><td>원소가 <b>하나뿐인</b> <a class="w" href="words.html#w31" data-w="31">Tensor</a>를 파이썬 숫자로 꺼내요</td></tr>
 </table></div>
 <div class="code">print(torch.arange(0, 10, 2))
@@ -68,7 +68,7 @@ tensor([[0., 0., 0.],
 
 <div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Tensor 만들기와 dtype"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c2-04.html">다음 카드 → 인덱싱과 슬라이싱 — x[:, 1]과 x[:, 1:2]는 어떻게 다를까 ★★★ 시험 단골</a><div class="pn"><a href="c2-02.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c2"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: 2주차 · Week02_Tensor_and_GPU(pdf, 풀이포함 ipynb) · 빅분02(2주차) 녹취</p></div>
 </main>
-<script src="assets/words.js?v=16d0174b"></script>
-<script src="assets/app.js?v=16d0174b"></script>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
 </body>
 </html>

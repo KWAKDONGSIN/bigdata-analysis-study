@@ -1,0 +1,4 @@
+[
+{"id":"c15","title":"BatchNorm·Dropout·CIFAR10·과제2","sub":"BN과 Dropout이 하는 일, train/eval 차이, 컬러 이미지, 과제2 모델의 shape·파라미터 19,466·결과 56.95%","groups":["f_bn"],"srcs":"Week07 업데이트1204 노트북 · 12/7 녹취 · 과제2 교수 풀이 · 12/14 녹취"},
+{"id":"c16","title":"Week08 ① 성능 올리기","sub":"두 표기법과 이름, 학습 곡선 진단, augmentation·Normalize·momentum·StepLR의 자리, confusion matrix","groups":["f_w08"],"srcs":"Week08_1 노트북 · Week08 PPT(1211) · 12/14 녹취"}
+]

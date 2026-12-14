@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q9. 왜 같은 50,000장을 두 번 불러오고, 어떻게 나눠요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k6"><a href="index.html#c16">← 보드</a><span>Week08 ① 성능 올리기 · 9/14</span></div><h1>Q9. 왜 같은 50,000장을 두 번 불러오고, 어떻게 나눠요?</h1>
+<p><b>답.</b> train에는 <a class="w" href="words.html#w185" data-w="185">augmentation</a> transform을, val·test에는 <a class="w" href="words.html#w199" data-w="199">고정</a> transform을 걸어야 해서 <b>transform만 다른 <a class="w" href="words.html#w118" data-w="118">Dataset</a> 두 개</b>를 만들어요. 그다음 섞은 <a class="w" href="words.html#w2" data-w="2">번호</a>(index) 목록 하나를 겹치지 않게 잘라 <b>5,000 / 2,000 / 2,000</b>으로 나눠요.</p>
+<div class="code">train_full = datasets.CIFAR10('./CIFAR10', train=True, download=True, transform=train_tf)
+eval_full  = datasets.CIFAR10('./CIFAR10', train=True, download=True, transform=eval_tf)
+
+g = torch.Generator().manual_seed(42)
+perm = torch.randperm(len(train_full), generator=g).tolist()
+
+train_dataset = Subset(train_full, perm[:5000])
+val_dataset   = Subset(eval_full,  perm[5000:7000])
+test_dataset  = Subset(eval_full,  perm[7000:9000])</div>
+<div class="tw"><table>
+  <tr><th style="width:42%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>train_full</code>, <code>eval_full</code></td><td>같은 50,000장. 하나는 augmentation 규칙, 하나는 고정 규칙</td></tr>
+  <tr><td><code>torch.randperm(50000, ...)</code></td><td>0~49,999 번호를 한 번 무작위로 섞어요</td></tr>
+  <tr><td><code>.tolist()</code></td><td><a class="w" href="words.html#w31" data-w="31">텐서</a>를 파이썬 <a class="w" href="words.html#w1" data-w="1">리스트</a>로 바꿔요</td></tr>
+  <tr><td><code>perm[:5000]</code></td><td>섞인 번호의 앞 5,000개(0~4,999번째)</td></tr>
+  <tr><td><code>perm[5000:7000]</code></td><td>그다음 2,000개. 겹치지 않아요</td></tr>
+  <tr><td><code>Subset(데이터, 번호들)</code></td><td>그 번호의 사진만 골라 쓰는 부분 데이터셋</td></tr>
+</table></div>
+<p>같은 perm을 겹치지 않게 자르니 train·val·test에 같은 사진이 들어가지 않아요. 9,000장만 쓰고 41,000장은 안 써요. 과제2(6,000/2,000/2,000)와 train 크기가 달라요.</p>
+<div class="box eg"><span class="t">계산 세 줄 — batch 수 (batch 64, drop_last=False)</span>
+<p>공식 — ⌈데이터 수 ÷ 64⌉<br>
+대입 — 5,000 ÷ 64 = 78.125 → 79, 2,000 ÷ 64 = 31.25 → 32<br>
+답 — <b>79 / 32 / 32</b> (<a class="w" href="words.html#w16" data-w="16">노트북</a> 출력과 같아요). 마지막 train <a class="w" href="words.html#w114" data-w="114">batch</a>는 5,000 − 78 × 64 = 8장</p>
+</div>
+<div class="box eg"><span class="t">비유</span>
+<p>같은 사진첩을 두 권 복사해서, 한 권은 연습용 <a class="w" href="words.html#w166" data-w="166">필터</a>(변형)를 끼우고 다른 한 권은 원본 그대로 둬요. 번호표 한 장으로 "1~5,000번은 연습용 책에서, 나머지는 원본 책에서" 꺼내 쓰는 거예요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"train_dataset은 어느 Dataset에서 자르나?" → train_full(augmentation). "val·test는?" → eval_full. <a class="w" href="words.html#w3" data-w="3">슬라이싱</a> <code>[a:b]</code>는 a번째부터 b−1번째까지라 개수가 b − a예요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — perm[7000:9000]은 몇 개인가요?</summary>
+<p>9,000 − 7,000 = 2,000개예요. test_dataset이에요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q9. 왜 같은 50,000장을 두 번 불러오고, 어떻게 나눠요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c16-10.html">다음 카드 → Q10. momentum(모멘텀)은 뭐예요?</a><div class="pn"><a href="c16-08.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c16"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week08_1 노트북 · Week08 PPT(1211) · 12/14 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

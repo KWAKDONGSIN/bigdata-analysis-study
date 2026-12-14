@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q5. nn.Conv2d(…) 괄호 안 숫자는 각각 뭐예요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k4"><a href="index.html#c14">← 보드</a><span>Week07 CNN 기초 — 합성곱·출력 크기·파라미터 · 5/15</span></div><h1>Q5. nn.Conv2d(…) 괄호 안 숫자는 각각 뭐예요?</h1>
+<p><b>답.</b> <code>nn.Conv2d(in_channels, out_channels, kernel_size, stride, padding)</code> 순서예요. in은 들어오는 <a class="w" href="words.html#w172" data-w="172">채널</a> 수, out은 <b><a class="w" href="words.html#w166" data-w="166">kernel</a> 개수</b>(= 나오는 <a class="w" href="words.html#w167" data-w="167">feature map</a> 장 수)예요.</p>
+<p>in_channels는 첫 층이면 이미지의 채널 수예요. 흑백은 1, 컬러(RGB)는 3이에요. 그다음 층부터는 <b>앞 층의 out_channels</b>와 같아야 해요. 안 맞으면 <a class="w" href="words.html#w14" data-w="14">에러</a>가 나요.</p>
+<p><a class="w" href="words.html#w168" data-w="168">stride</a> <a class="w" href="words.html#w8" data-w="8">기본값</a>은 1, <a class="w" href="words.html#w169" data-w="169">padding</a> 기본값은 0이에요. 그래서 <code>nn.Conv2d(1, 4, 3)</code>처럼 앞의 셋만 써도 돼요.</p>
+<div class="code">conv = nn.Conv2d(in_channels=1, out_channels=4, kernel_size=3, stride=1, padding=1)
+#                 C_in            C_out           K              S         P</div>
+<div class="tw"><table>
+  <tr><th style="width:24%">인자</th><th>뜻</th><th>기본값</th></tr>
+  <tr><td><code>in_channels</code></td><td>입력 채널 수. 흑백 1, RGB 3, 이후엔 앞 층 out</td><td><a class="w" href="words.html#w142" data-w="142">없음</a>(꼭 씀)</td></tr>
+  <tr><td><code>out_channels</code></td><td>kernel 개수 = 출력 채널 수 = feature map 장 수</td><td>없음</td></tr>
+  <tr><td><code>kernel_size</code></td><td>창 크기. 3이면 3×3</td><td>없음</td></tr>
+  <tr><td><code>stride</code></td><td>옮기는 칸 수</td><td><b>1</b></td></tr>
+  <tr><td><code>padding</code></td><td>두르는 0의 줄 수</td><td><b>0</b></td></tr>
+</table></div>
+<p>앞 feature map이 4장인데 다음 층을 <code>Conv2d(3, 8, 3)</code>으로 만들면 "3 채널을 기대했는데 4가 들어왔다"는 RuntimeError가 나요(torch로 확인).</p>
+<div class="box eg"><span class="t">비유</span>
+<p>콘센트 구멍 수(in)와 플러그 핀 수(앞 층 out)가 맞아야 꽂혀요. out_channels는 "돋보기를 몇 개 쓸까"예요. 돋보기 하나가 결과 지도(feature map) 한 장을 만들어요.</p>
+</div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"다음 층 in_channels = 앞 층 out_channels". "out_channels = kernel 개수 = feature map 장 수". feature map <a class="w" href="words.html#w35" data-w="35">shape</a> (1, 4, 28, 28)에서 맨 앞 1은 <a class="w" href="words.html#w114" data-w="114">batch</a>, 둘째 4가 채널이에요.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — 컬러 사진을 받는 첫 Conv2d의 in_channels는?</summary>
+<p>3이에요. RGB 세 장이 겹쳐 들어와요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q5. nn.Conv2d(…) 괄호 안 숫자는 각각 뭐예요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c14-06.html">다음 카드 → Q6. Conv2d의 weight shape은 왜 순서가 거꾸로예요? ★★★</a><div class="pn"><a href="c14-04.html"><b>← 이전</b>이전 카드</a><a class="next" href="quiz.html#c14"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week07 업데이트1204 노트북·PPT · 실습3 노트북 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>

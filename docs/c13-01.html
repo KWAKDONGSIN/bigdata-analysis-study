@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko" data-site="264640">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Q1. 6주차는 5주차랑 뭐가 달라요? 데이터는 어떻게 나눠요? · 빅데이터분석 시험공부</title>
+<meta name="description" content="빅데이터분석 중간고사를 전공 처음인 사람도 이해하게 정리한 공부 사이트">
+<link rel="stylesheet" href="assets/style.css?v=3b430456">
+</head>
+<body>
+<header class="top"><div class="top-in">
+<a class="brand" href="index.html"><span class="bases"><i class="a">시</i><i class="t">험</i><i class="g">공</i><i class="c">부</i></span>빅데이터분석</a>
+<nav class="nav" aria-label="메뉴"><a href="final.html">기말 정리</a><a href="cram.html">새벽 암기</a><a href="plan.html">내 일정</a><a href="index.html" class=on>보드</a><a href="bplus.html">B+코스</a><a href="quiz.html">퀴즈</a><a href="essay.html">서술형</a><a href="cards.html">암기카드</a><a href="words.html">낱말사전</a><a href="cheat.html">시험 전 1장</a><a href="research.html">왜 이렇게?</a></nav>
+</div></header>
+<main>
+<div class="crumb k3"><a href="index.html#c13">← 보드</a><span>Week06 — 가장 좋은 모델 고르고 test로 한 번 평가 · 1/14</span></div><h1>Q1. 6주차는 5주차랑 뭐가 달라요? 데이터는 어떻게 나눠요?</h1>
+<p><b>답.</b> <a class="w" href="words.html#w135" data-w="135">학습</a> 코드는 같고, "매 <a class="w" href="words.html#w116" data-w="116">epoch</a>마다 val <a class="w" href="words.html#w154" data-w="154">정확도</a>를 재서 최고일 때만 <a class="w" href="words.html#w68" data-w="68">가중치</a>를 <a class="w" href="words.html#w161" data-w="161">저장</a>하는 것"과 "끝난 뒤 test로 한 번 평가하는 것"이 새로 붙어요.</p>
+<p>데이터는 세 묶음이에요. <a class="w" href="words.html#w148" data-w="148">FashionMNIST</a> 원본 학습용 60,000장을 <code>random_split</code>으로 train 5,000장, <a class="w" href="words.html#w127" data-w="127">validation</a> 1,000장, 안 쓰는 54,000장으로 나눠요. test는 따로 불러오는 10,000장이에요(<code>train=False</code>).</p>
+<p>세 묶음은 하는 일이 달라요. train은 가중치를 바꾸는 데, validation은 "어느 epoch이 제일 좋았나"를 고르는 데, test는 다 고른 뒤 최종 점수를 보고하는 데 써요.</p>
+<div class="tw"><table>
+  <tr><th>묶음</th><th>장 수</th><th>하는 일</th></tr>
+  <tr><td>train</td><td>5,000</td><td>학습. <a class="w" href="words.html#w86" data-w="86">backward</a>와 <a class="w" href="words.html#w108" data-w="108">step</a>으로 가중치를 바꿔요</td></tr>
+  <tr><td>validation (val)</td><td>1,000</td><td>선택. <a class="w" href="words.html#w162" data-w="162">best epoch</a>, best 모델을 골라요</td></tr>
+  <tr><td>unused</td><td>54,000</td><td>수업에서는 안 써요(빨리 돌리려고 일부만 씀)</td></tr>
+  <tr><td>test</td><td>10,000</td><td>최종 보고. 고른 모델로 딱 한 번</td></tr>
+</table></div>
+<div class="code">train_dataset, val_dataset, unused = random_split(
+    dataset, [5000, 1000, len(dataset) - 6000],
+    generator=torch.Generator().manual_seed(42))</div>
+<div class="tw"><table>
+  <tr><th style="width:38%">코드 줄</th><th>무슨 뜻</th></tr>
+  <tr><td><code>random_split(dataset, [...])</code></td><td>데이터를 무작위로 섞어 <a class="w" href="words.html#w1" data-w="1">리스트</a>에 적힌 크기대로 나눠요</td></tr>
+  <tr><td><code>len(dataset) - 6000</code></td><td>60,000 − 6,000 = 54,000. 크기 합이 원본과 같아야 <a class="w" href="words.html#w14" data-w="14">에러</a>가 안 나요</td></tr>
+  <tr><td><code>manual_seed(42)</code></td><td>섞는 순서를 <a class="w" href="words.html#w199" data-w="199">고정</a>해서 누가 돌려도 같은 나눔이 나오게 해요</td></tr>
+</table></div>
+<div class="box exam"><span class="t">시험엔 이렇게 써요</span>
+<p>"train은 학습, val은 선택, test는 최종 보고(한 번)." 나눈 크기의 합은 원본 수와 같아야 해요. 5,000 + 1,000 + 54,000 = 60,000.</p>
+</div>
+<details class="check"><summary>잠깐 확인 — best epoch을 고를 때 쓰는 데이터는 train, val, test 중 무엇인가요?</summary>
+<p>val이에요. test는 고르는 데 쓰면 안 되고, train은 이미 답을 보고 배운 데이터라 고르는 기준이 될 수 없어요.</p></details>
+
+<div class="recall"><b>덮고 10초 — 말해 보기</b><p>화면을 가리고 <b>"Q1. 6주차는 5주차랑 뭐가 달라요? 데이터는 어떻게 나눠요?"</b>을(를) 친구에게 설명하듯 한 문장으로 말해 보세요. 막히면 위의 빨간 칸만 다시 보고 넘어가요.</p></div><div class="done"><a class="go" href="c13-02.html">다음 카드 → Q2. make_loaders()는 왜 함수로 만들어요? return을 빼먹으면요?</a><div class="pn"><a href="index.html#c13"><b>← 이전</b>보드로</a><a class="next" href="quiz.html#c13"><b>연습</b>이 장 문제 풀기</a></div><p class="muted small">자료: Week06 노트북 · 실습1풀이 · 11/30·12/7 녹취</p></div>
+</main>
+<script src="assets/words.js?v=3b430456"></script>
+<script src="assets/app.js?v=3b430456"></script>
+</body>
+</html>
